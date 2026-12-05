@@ -638,7 +638,7 @@ public final class Kits {
         catch (IOException | IllegalArgumentException e) { problem = "it is not a build kit"; }   // IllegalArgumentException: an entry name that is not UTF-8 (ZipInputStream)
         if (problem != null) {
             part.delete();
-            throw new IOException("This file does not match a build kit this app knows, so it was not used: " + problem + ". Download the kit from the Peanuts Native "
+            throw new IOException("This file does not match a build kit this app knows, so it was not used: " + problem + ". Download the kit from the "
                     + "releases page, or connect once so the app can check newer kits.");
         }
         Files.move(part.toPath(), unchecked(c, id[0]).toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
