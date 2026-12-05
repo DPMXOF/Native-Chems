@@ -454,6 +454,15 @@ android {
         }
     }
     buildFeatures { buildConfig true }
+    // EMU NATIVE: the emunative build is a product flavor, so its resources layer
+    // as build type > flavor > main — the E overlay (build type) wins over the
+    // Peanuts flavor's resources, which win over main's. Without the flavor, the
+    // two overlays would sit in one source set and the merge would reject their
+    // six shared drawables as duplicates.
+    if (nxApp == 'emunative') {
+        flavorDimensions 'app'
+        productFlavors { emunative { } }
+    }
     // The icon's variant badge: a "T" dot on the test app, none on the play app (res/drawable/ic_launcher_badge*.xml)
     sourceSets {
         main {
@@ -462,7 +471,7 @@ android {
             java.srcDirs += '../../dm/third_party/mistel/java'   // PEANUTS: Mistel's MIT library for .mncf cheat files, shipped unchanged (dm/third_party/mistel/README.md)
         }
         if (nxApp == 'peanuts') { release { res.srcDirs += 'src/peanuts/res' }; debug { res.srcDirs += 'src/peanuts/res' } }   // PEANUTS: peanut icon/background overlay (a build type's res overrides main's by name)
-        if (nxApp == 'emunative') { release { res.srcDirs += 'src/peanuts/res'; res.srcDirs += 'src/emunative/res' }; debug { res.srcDirs += 'src/peanuts/res'; res.srcDirs += 'src/emunative/res' } }   // EMU NATIVE: the Peanuts flavor's resources first (its icons, colors and animations, which the app's code uses), then the E icon/background overlay on top by name
+        if (nxApp == 'emunative') { emunative { res.srcDirs = ['src/peanuts/res'] }; release { res.srcDirs += 'src/emunative/res' }; debug { res.srcDirs += 'src/emunative/res' } }   // EMU NATIVE: the flavor set holds the Peanuts flavor's resources only; the E icon/background overlay lives in the build-type sets, which outrank the flavor
         // The service and its permissions, merged over the main manifest (a build type's manifest is an overlay)
         release { manifest.srcFile 'src/ondevice/AndroidManifest.xml' }
         debug { manifest.srcFile 'src/ondevice/AndroidManifest.xml' }
@@ -554,8 +563,8 @@ if (nxApp == 'peanuts') {
     tasks.matching { it.name == 'packageRelease' }.configureEach { outputs.upToDateWhen { false } }
 }
 tasks.register('apk', Copy) {
-    dependsOn 'assembleRelease'
-    from(layout.buildDirectory.dir('outputs/apk/release')) { include '*.apk' }
+    dependsOn(nxApp == 'emunative' ? 'assembleEmunativeRelease' : 'assembleRelease')   // EMU NATIVE: the emunative flavor's variant is emunativeRelease
+    from(layout.buildDirectory.dir(nxApp == 'emunative' ? 'outputs/apk/emunative/release' : 'outputs/apk/release')) { include '*.apk' }
     into layout.projectDirectory.dir('out')
     rename { nxRelease ? "peanuts-native-${nxVersion}.apk" :   /* PEANUTS: nxRelease */ nxLive ? "banana-native-${nxVersion}.apk" : nxPlay ? 'nxnative-android-play.apk' : nxApp ? "nxnative-android-${nxApp}.apk" : 'nxnative-android.apk' }
 }
