@@ -1,0 +1,64 @@
+# EMU NATIVE: builds a test APK of this fork on GitHub-hosted runners, so the
+# rebrand can be tried on a phone without a local Android SDK. The build is a
+# test app (dev.nxnative.android.emunative, "Emu Native"), with the fake
+# packer (-PnxPackEngine=fake: a simulated packer, so no on-device packer
+# stage is needed) and one game (Super Mario Odyssey, the first release
+# title) — enough to check the icon, the name and the screens on a device.
+# A full build (real packer, every game) is a later step, not this workflow.
+name: emunative-apk
+
+on:
+  push:
+    branches: [emunative-rebrand]
+  workflow_dispatch:
+    inputs:
+      games:
+        description: 'Title IDs to include, comma-separated (default: Super Mario Odyssey)'
+        required: false
+        default: '0100000000010000'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Python 3.14
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Install fontTools (the APK build's button-icon font step)
+        run: python -m pip install fonttools
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install NDK, CMake, platform and build tools
+        run: |
+          sdkmanager "ndk;28.2.13676358" "cmake;3.22.1" "platforms;android-36" "build-tools;36.0.0"
+          echo "sdk.dir=$ANDROID_HOME" > android/app/local.properties
+
+      - name: Build the APK
+        run: |
+          cd android/app
+          ./gradlew -PnxApp=emunative -PnxLabel="Emu Native" -PnxGames="${{ inputs.games || '0100000000010000' }}" -PnxPackEngine=fake apk --stacktrace
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: emunative-apk
+          path: android/app/out/nxnative-android-emunative.apk
+          if-no-files-found: error
