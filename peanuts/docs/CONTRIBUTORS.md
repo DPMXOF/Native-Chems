@@ -3,14 +3,14 @@
 <!-- Written by peanuts/scripts/credits.py from peanuts/contributors.tsv and the game catalog. To add someone, or something: a row in
 contributors.tsv, then run the script. A game needs no row, its contributor is in peanuts/games.tsv. -->
 
-Everyone who brought code, games and tools to Peanuts Native, with what they made. The README has the same list under
+Everyone who brought code, games and tools to Emu Native, with what they made. The README has the same list under
 [Credits](../../README.md#credits-and-license). What they made is also listed [by feature](#features).
 
 ## People
 
 ### [intermission88](https://github.com/intermission88)
 
-- **Brought to Peanuts Native:** 13 Sentinels: Aegis Rim, Advance Wars 1+2: Re-Boot Camp, Captain Toad: Treasure Tracker, Digimon Story Time Stranger, EA Sports FC 27, Kirby and the Forgotten Land, Kirby Star Allies, Kirby's Return to Dream Land Deluxe, LEGO 2K Drive, LEGO CITY UNDERCOVER, LEGO MARVEL Super Heroes, Mario Kart 8 Deluxe, Minecraft Dungeons II, STORY OF SEASONS: Grand Bazaar, Super Mario 3D World + Bowser's Fury, Super Mario RPG, Tetris Effect: Connected, Tomodachi Life: Living the Dream, WarioWare: Get It Together!
+- **Brought to Emu Native:** 13 Sentinels: Aegis Rim, Advance Wars 1+2: Re-Boot Camp, Captain Toad: Treasure Tracker, Digimon Story Time Stranger, EA Sports FC 27, Kirby and the Forgotten Land, Kirby Star Allies, Kirby's Return to Dream Land Deluxe, LEGO 2K Drive, LEGO CITY UNDERCOVER, LEGO MARVEL Super Heroes, Mario Kart 8 Deluxe, Minecraft Dungeons II, STORY OF SEASONS: Grand Bazaar, Super Mario 3D World + Bowser's Fury, Super Mario RPG, Tetris Effect: Connected, Tomodachi Life: Living the Dream, WarioWare: Get It Together!
 - **The builder for PC, Mac and Linux:** With packs on every thread on Windows, and Oodle and Unreal shaders on macOS and Apple Silicon. (#13, #70, #72, #328, #481, #889)
 - **Stats on the bottom screen:** Play time, the stats page, its console mode and frame rate cap, and its new look. (#282, #289, #523, #955 to #957, #1410)
 - **The overlay's pill:** And an overlay that hides while the stats page shows, the in-game menu's look, and its settings on one row each. (#516, #538, #1201, #1419)
@@ -26,7 +26,7 @@ Everyone who brought code, games and tools to Peanuts Native, with what they mad
 
 ### [davdxpx](https://github.com/davdxpx)
 
-- **Brought to Peanuts Native:** Tomodachi Life: Living the Dream
+- **Brought to Emu Native:** Tomodachi Life: Living the Dream
 - **Peanuts Local:** Local wireless play on the same Wi-Fi: the co-op module, the host's side, player IDs, rooms to host and join, the Players tab with Remove, and the guide. Big packets go over the room's own link, and every player runs on the host's clock, so phones with different screens stay in step. (#1221 to #1226, #1483, #1505)
 - **CTGP Deluxe in Mario Kart 8 Deluxe:** Converts the original download on the device: all 64 tracks, 16 extra cups beside the game's own, title screen, speedometer, second music, song titles, records and trophies of their own. Add again and a picked atmosphere folder never make a second copy. (#1135, #1256, #1489, #1493)
 - **amiibo:** A stand of the host's own with no keys, the amiibo area of a game's page with import, and the card, tab and show while a game looks for one. (#711 to #713, #1329)
@@ -85,7 +85,7 @@ Everyone who brought code, games and tools to Peanuts Native, with what they mad
 
 ### [tapionallanaire](https://github.com/tapionallanaire)
 
-- **Brought to Peanuts Native:** Batman: Arkham Knight, CRISIS CORE –FINAL FANTASY VII– REUNION, Double Dragon Revive, DRAGON QUEST VII Reimagined, FANTASIAN Neo Dimension, FANTASY LIFE i: The Girl Who Steals Time, Hogwarts Legacy, NARUTO X BORUTO Ultimate Ninja STORM CONNECTIONS, NARUTO X BORUTO Ultimate Ninja STORM CONNECTIONS (US release), The Legend of Heroes: Trails through Daybreak II, Trails in the Sky 1st Chapter, Trails in the Sky 2nd Chapter, Xenoblade Chronicles 2, Xenoblade Chronicles 3, Xenoblade Chronicles: Definitive Edition
+- **Brought to Emu Native:** Batman: Arkham Knight, CRISIS CORE –FINAL FANTASY VII– REUNION, Double Dragon Revive, DRAGON QUEST VII Reimagined, FANTASIAN Neo Dimension, FANTASY LIFE i: The Girl Who Steals Time, Hogwarts Legacy, NARUTO X BORUTO Ultimate Ninja STORM CONNECTIONS, NARUTO X BORUTO Ultimate Ninja STORM CONNECTIONS (US release), The Legend of Heroes: Trails through Daybreak II, Trails in the Sky 1st Chapter, Trails in the Sky 2nd Chapter, Xenoblade Chronicles 2, Xenoblade Chronicles 3, Xenoblade Chronicles: Definitive Edition
 - **Load NSP and XCI directly:** Uncompressed files build and play in place, without a second copy. (#1183)
 - **Guest Vulkan:** The presentation path for games that bring their own Vulkan renderer. (#996)
 - **EGL and OpenGL ES:** Forwarded on Android and shared with NVN, for STORM CONNECTIONS. (#843, #844, #847, #850, #853)
@@ -111,23 +111,23 @@ Everyone who brought code, games and tools to Peanuts Native, with what they mad
 
 ### [dnyan007](https://github.com/dnyan007)
 
-- **Brought to Peanuts Native:** DRAGON BALL FIGHTERZ, DRAGON BALL: Sparking! ZERO, Stray, Viewfinder
+- **Brought to Emu Native:** DRAGON BALL FIGHTERZ, DRAGON BALL: Sparking! ZERO, Stray, Viewfinder
 - **Games:** DRAGON BALL: Sparking! ZERO's start and 60 fps, and Stray and Viewfinder at 60 fps. (#167, #168, #290, #379, #426)
 - **Graphics:** GPU-written terrain in block-compressed textures. (#302)
 
 ### [skyhong2002](https://github.com/skyhong2002)
 
-- **Brought to Peanuts Native:** STEINS;GATE RE:BOOT
+- **Brought to Emu Native:** STEINS;GATE RE:BOOT
 - **App:** Standalone .nup updates in the library, and Prepare surviving a missed status read. (#181, #185)
 
 ### [ssv0225](https://github.com/ssv0225)
 
-- **Brought to Peanuts Native:** New Pokémon Snap
+- **Brought to Emu Native:** New Pokémon Snap
 - **Tools:** DRPF archives, and the shader tools on Linux. (#307 to #310)
 
 ### [999sian](https://github.com/999sian)
 
-- **Brought to Peanuts Native:** Yoshi's Crafted World
+- **Brought to Emu Native:** Yoshi's Crafted World
 - **Graphics:** Samplers by the view's format, streamed mip levels and buffer-texture classes (Yoshi's Crafted World). (#140)
 
 ### [ts-miller](https://github.com/ts-miller)
@@ -138,18 +138,18 @@ Everyone who brought code, games and tools to Peanuts Native, with what they mad
 
 ### [shamonj03](https://github.com/shamonj03)
 
-- **Brought to Peanuts Native:** FINAL FANTASY (Pixel Remaster), FINAL FANTASY XII THE ZODIAC AGE, Pokémon Mystery Dungeon: Rescue Team DX
+- **Brought to Emu Native:** FINAL FANTASY (Pixel Remaster), FINAL FANTASY XII THE ZODIAC AGE, Pokémon Mystery Dungeon: Rescue Team DX
 - **Graphics:** Textures filled before their first use, dual-source outputs, handles split over two words, and FINAL FANTASY XII's sharp picture. (#419, #420, #950, #951)
 - **Tools:** Virtuos archives and programs embedded in a game's code. (#417, #418)
 
 ### [fireworksordie](https://github.com/fireworksordie)
 
-- **Brought to Peanuts Native:** Pokémon: Let's Go, Eevee!, Pokémon: Let's Go, Pikachu!
+- **Brought to Emu Native:** Pokémon: Let's Go, Eevee!, Pokémon: Let's Go, Pikachu!
 - **Graphics:** Depth and stencil state set again in each render pass on Qualcomm's driver. (#252)
 
 ### [nomnomab](https://github.com/nomnomab)
 
-- **Brought to Peanuts Native:** SPY×ANYA: Operation Memories
+- **Brought to Emu Native:** SPY×ANYA: Operation Memories
 
 ### [danielcamilo1](https://github.com/danielcamilo1)
 
@@ -169,7 +169,7 @@ Everyone who brought code, games and tools to Peanuts Native, with what they mad
 
 ### [zelkibuilds](https://github.com/zelkibuilds)
 
-- **Brought to Peanuts Native:** OCTOPATH TRAVELER II, TRIANGLE STRATEGY
+- **Brought to Emu Native:** OCTOPATH TRAVELER II, TRIANGLE STRATEGY
 - **Tools:** The importer and large .nup files on macOS. (#549, #1053)
 - **Speed:** A game's own default frame rate at its start. (#1052)
 
@@ -179,55 +179,55 @@ Everyone who brought code, games and tools to Peanuts Native, with what they mad
 
 ### [Alliance-Sky](https://github.com/Alliance-Sky)
 
-- **Brought to Peanuts Native:** OCTOPATH TRAVELER, Sea of Stars, Untitled Goose Game
+- **Brought to Emu Native:** OCTOPATH TRAVELER, Sea of Stars, Untitled Goose Game
 - **Graphics:** Dynamic state and push descriptors on Qualcomm's driver before 512.800, and background pipelines as a recommended setting. (#767, #907, #981)
 - **Speed:** Frame rates up to 120 fps in Sea of Stars and up to 60 in OCTOPATH TRAVELER, memory given back without stalls, and the memory saving mode only where it is needed. (#886, #937, #1194, #1239)
 - **Games:** Persona 4 Golden's Android results.
 
 ### [buinghia98](https://github.com/buinghia98)
 
-- **Brought to Peanuts Native:** The Hundred Line -Last Defense Academy-
+- **Brought to Emu Native:** The Hundred Line -Last Defense Academy-
 - **App:** Restart options as one choice, the log panel after the first frame, and caps without a variant. (#859)
 - **Tools:** MVGL archives with 24-byte entries. (#751)
 
 ### [bryan-era24](https://github.com/bryan-era24)
 
-- **Brought to Peanuts Native:** Cult of the Lamb, Super Smash Bros. Ultimate
+- **Brought to Emu Native:** Cult of the Lamb, Super Smash Bros. Ultimate
 - **Games:** Hyrule Warriors: Age of Calamity at 60 fps: the menu's GPU hang, cutscenes in step with their voices, and the interface's speed. (#878, #936, #964)
 
 ### [marojiro](https://github.com/marojiro)
 
-- **Brought to Peanuts Native:** Battle Brothers, DEAD OR ALIVE Xtreme 3 Scarlet
+- **Brought to Emu Native:** Battle Brothers, DEAD OR ALIVE Xtreme 3 Scarlet
 - **Tools:** KTGL archives that carry their index. (#1244)
 
 ### [aldotms89](https://github.com/aldotms89)
 
-- **Brought to Peanuts Native:** Resident Evil 6
+- **Brought to Emu Native:** Resident Evil 6
 - **Tools:** MT Framework archives in both forms, and the rewriter's scheduled jump tables. (#653, #654, #1031)
 
 ### [Sed-El](https://github.com/Sed-El)
 
-- **Brought to Peanuts Native:** Crash Bandicoot N. Sane Trilogy, THE HOUSE OF THE DEAD 2: Remake, THE HOUSE OF THE DEAD: Remake
+- **Brought to Emu Native:** Crash Bandicoot N. Sane Trilogy, THE HOUSE OF THE DEAD 2: Remake, THE HOUSE OF THE DEAD: Remake
 - **Host:** Audio buffers flushed for stopped streams, and movie colours per game. (#974, #975)
 - **Tools:** Alchemy archives version 12, a table base between check and load, and Devil May Cry 3 Special Edition's profile. (#793, #863, #973)
 
 ### [ridhanwara](https://github.com/ridhanwara)
 
-- **Brought to Peanuts Native:** MotoGP 25
+- **Brought to Emu Native:** MotoGP 25
 - **Graphics:** Block-compressed copies only when a read needs them. (#824)
 
 ### [darth0n3](https://github.com/darth0n3)
 
-- **Brought to Peanuts Native:** Ōkami HD
+- **Brought to Emu Native:** Ōkami HD
 
 ### [Filip722](https://github.com/Filip722)
 
-- **Brought to Peanuts Native:** Bluey: The Videogame, K-Pop Rising - Dream to Shine, Mighty Morphin Power Rangers: Rita's Rewind, Paper Mario: The Thousand-Year Door
+- **Brought to Emu Native:** Bluey: The Videogame, K-Pop Rising - Dream to Shine, Mighty Morphin Power Rangers: Rita's Rewind, Paper Mario: The Thousand-Year Door
 - **Speed:** Attachment checks reused within a draw, and descriptor updates only for what was removed. (#1054, #1059)
 
 ### [ddagent](https://github.com/ddagent)
 
-- **Brought to Peanuts Native:** Mega Man Star Force Legacy Collection
+- **Brought to Emu Native:** Mega Man Star Force Legacy Collection
 - **Graphics:** Virtual-pool buffers across the GPU and CPU paths. (#883)
 - **Host:** The two-part gesture call. (#912)
 - **Games:** Mega Man Star Force Legacy Collection's launch crash in 0.1.10. (#1527)
@@ -238,39 +238,39 @@ Everyone who brought code, games and tools to Peanuts Native, with what they mad
 
 ### [rossmessing](https://github.com/rossmessing)
 
-- **Brought to Peanuts Native:** BALL x PIT, Broforce, Dead Cells, Hollow Knight, Hollow Knight: Silksong, Pepper Grinder
+- **Brought to Emu Native:** BALL x PIT, Broforce, Dead Cells, Hollow Knight, Hollow Knight: Silksong, Pepper Grinder
 - **Import:** Good dumps with unused hash levels are no longer called damaged. (#1149)
 - **Host:** Touch history as on the console, the window's origin, the .hvp shader reader (groundwork for Brotato), and a game's own error text that no longer keeps the log open. (#1062, #1274 to #1276)
 
 ### [raptaml](https://github.com/raptaml)
 
-- **Brought to Peanuts Native:** Metroid Prime Remastered
+- **Brought to Emu Native:** Metroid Prime Remastered
 - **Graphics:** Metroid Prime Remastered's fog and holograms, in every game that uses the same. (#924, #926)
 - **Host:** H.264 movies with pictures that share a packet. (#1252)
 
 ### [ydorb-design](https://github.com/ydorb-design)
 
-- **Brought to Peanuts Native:** ASTLIBRA Revision, GrimGrimoire OnceMore
+- **Brought to Emu Native:** ASTLIBRA Revision, GrimGrimoire OnceMore
 - **Graphics:** Short ranges of their own for small descriptor pools. (#895)
 
 ### [aaron4567891-prog](https://github.com/aaron4567891-prog)
 
-- **Brought to Peanuts Native:** Donkey Kong Country Returns HD, Mario & Luigi: Brothership
+- **Brought to Emu Native:** Donkey Kong Country Returns HD, Mario & Luigi: Brothership
 - **Host:** Movies in decode order with low latency, and Pokémon Scarlet and Violet's pace. (#998, #1308)
 - **Mods:** More memory for large mods in Pokémon Shining Pearl. (#1007)
 - **Tools:** Groundwork for Spyro Reignited Trilogy. (#1309, #1310)
 
 ### [delusional-png](https://github.com/delusional-png)
 
-- **Brought to Peanuts Native:** Dispatch
+- **Brought to Emu Native:** Dispatch
 
 ### [joonhyuk](https://github.com/joonhyuk)
 
-- **Brought to Peanuts Native:** FINAL FANTASY RESONANCE (Asian release)
+- **Brought to Emu Native:** FINAL FANTASY RESONANCE (Asian release)
 
 ### [zeedif](https://github.com/zeedif)
 
-- **Brought to Peanuts Native:** PICROSS S, PICROSS S GENESIS & Master System edition, PICROSS S2, PICROSS S3, PICROSS S4, PICROSS S5, PICROSS S6, PICROSS S7, PICROSS S8, PICROSS S9
+- **Brought to Emu Native:** PICROSS S, PICROSS S GENESIS & Master System edition, PICROSS S2, PICROSS S3, PICROSS S4, PICROSS S5, PICROSS S6, PICROSS S7, PICROSS S8, PICROSS S9
 - **Host:** Play statistics without a user, so PICROSS S4 to S9 start. (#1064)
 
 ### [andradereyes](https://github.com/andradereyes)

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Emu Native rebrand overlay: the launcher background colour, the gradient's mid violet. Same resource name
+     (ic_launcher_background) so this value wins over src/main's leaf green where a colour (not the gradient
+     drawable) is used. -->
+<resources>
+    <color name="ic_launcher_background">#FF6A5CFF</color>
+</resources>

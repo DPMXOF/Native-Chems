@@ -74,7 +74,7 @@ def contributors(root=ROOT, fold=True):
         else:
             lines = [f'#### {person(login)}', '']
         if login in brought:
-            lines.append(f'- **Brought to Peanuts Native:** {", ".join(brought[login])}')
+            lines.append(f'- **Brought to Emu Native:** {", ".join(brought[login])}')
         for area, feature, text, prs in made[login]:
             if text:
                 lines.append(f'- **{feature or area}:** {text}' + (f' ({prs})' if prs else ''))
@@ -104,7 +104,7 @@ def document(root=ROOT):
 <!-- Written by peanuts/scripts/credits.py from peanuts/contributors.tsv and the game catalog. To add someone, or something: a row in
 contributors.tsv, then run the script. A game needs no row, its contributor is in peanuts/games.tsv. -->
 
-Everyone who brought code, games and tools to Peanuts Native, with what they made. The README has the same list under
+Everyone who brought code, games and tools to Emu Native, with what they made. The README has the same list under
 [Credits](../../README.md#credits-and-license). What they made is also listed [by feature](#features).
 
 ## People

@@ -163,12 +163,12 @@ def table(catalog):
     by_id = {g['title_id']: g for g in catalog['games']}
     ver = catalog['app_version']
     later = [g for g in by_id.values() if upcoming(g, ver)]
-    head = f'Peanuts Native {ver} includes {len(by_id) - len(later)} games'
+    head = f'Emu Native {ver} includes {len(by_id) - len(later)} games'
     if later:
         nxt = sorted({g['since'] for g in later}, key=vkey)
         head += f', and {len(later)} more {"are" if len(later) > 1 else "is"} coming in {" and ".join(nxt)} (marked in the table)'
     lines = [head + '. The Companion column shows whether a game appears in the '
-             'Eden Duo Companions catalog, and Brought by the community members who brought a game to Peanuts Native. '
+             'Eden Duo Companions catalog, and Brought by the community members who brought a game to Emu Native. '
              'Updates are shown as version numbers or numeric update IDs.', '',
              '| Game | Title ID | Game update | Companion | Brought by |', '|---|---|---|---|---|']
     for t in sorted(catalog['readme_order'], key=lambda t: unicodedata.normalize('NFKD', by_id[t]['name']).encode('ascii', 'ignore').decode().casefold()):

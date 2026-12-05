@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Emu Native rebrand overlay: the E mark (same strokes as the launcher icon, in the gradient's mid violet at half
+     strength), replacing Peanuts Native's peanut. Same resource name (ic_banana) so this file wins over src/main's
+     when the emunative source set is applied. Used for the main screen's drifting background tile
+     (BananaBackgroundView draws R.drawable.ic_banana as-is). 108 x 108. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#806A5CFF" android:strokeWidth="10.5" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M40.7,37.3 V70.7 M40.7,37.3 H72.6 M40.7,54 H66.7 M40.7,70.7 H72.6" />
+</vector>
