@@ -5,6 +5,9 @@
 # stage is needed) and one game (Super Mario Odyssey, the first release
 # title) — enough to check the icon, the name and the screens on a device.
 # A full build (real packer, every game) is a later step, not this workflow.
+# The runner's preinstalled Android SDK is used (ANDROID_HOME); there is no
+# setup-android step, because that action asks sdkmanager for the "tools"
+# package Google removed, which fails the run before the build starts.
 name: emunative-apk
 
 on:
@@ -43,12 +46,13 @@ jobs:
       - name: Install fontTools (the APK build's button-icon font step)
         run: python -m pip install fonttools
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Install NDK, CMake, platform and build tools
         run: |
-          sdkmanager "ndk;28.2.13676358" "cmake;3.22.1" "platforms;android-36" "build-tools;36.0.0"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SDKMANAGER" ] || SDKMANAGER="$ANDROID_HOME/cmdline-tools/16.0/bin/sdkmanager"
+          [ -x "$SDKMANAGER" ] || SDKMANAGER=sdkmanager
+          yes | "$SDKMANAGER" --licenses > /dev/null
+          "$SDKMANAGER" "ndk;28.2.13676358" "cmake;3.22.1" "platforms;android-36" "build-tools;36.0.0"
           echo "sdk.dir=$ANDROID_HOME" > android/app/local.properties
 
       - name: Build the APK
