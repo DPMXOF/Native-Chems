@@ -50,6 +50,9 @@ final class SetupPage {
     private static LinearLayout page;          // the step's own views beside (under) the stage: the one part built again, when what it shows changed
     private static FrameLayout tile;           // the peanut's round tile
     private static SetupPeanut peanut;         // one peanut for the whole setup: its seam runs on, never from the start again
+    private static ImageView logo;             // EMU NATIVE: the app's logo on the tile in place of the peanut, still (no crack)
+    /** EMU NATIVE: the Emu Native build shows its logo on the stage; the Peanuts build keeps its cracking peanut */
+    private static final boolean EMU = PeanutArt.EMU;
     private static ValueAnimator sizing;       // the tile on its way to the next step's size (a phone's welcome has a larger one)
     private static String builtFor;            // the screen the page was built for (its size in dp): another builds it again
     private static String shown;               // what the step shows (signature): the same again builds nothing
@@ -168,7 +171,7 @@ final class SetupPage {
         peanut.to(SetupSteps.crack(s, st), s == Step.DONE);
         if (s == Step.DONE && !waitTimed) {   // the end: its clock started with the peanut's, and the last wait comes when the kernels have fallen
             waitTimed = true;
-            UI.postDelayed(() -> { waitTimed = false; if (owner != null && needed(owner) && current(owner) == Step.DONE) lastWait(owner); }, SetupPeanut.endLeft() + 80);
+            UI.postDelayed(() -> { waitTimed = false; if (owner != null && needed(owner) && current(owner) == Step.DONE) lastWait(owner); }, EMU ? 900 : SetupPeanut.endLeft() + 80);   // EMU NATIVE: a still logo, nothing to fall: a short pause on the end
         }
         moved = false;
     }
@@ -201,8 +204,14 @@ final class SetupPage {
         tile.setClipChildren(false);
         if (peanut != null && peanut.getParent() instanceof ViewGroup) ((ViewGroup) peanut.getParent()).removeView(peanut);
         if (peanut == null) peanut = new SetupPeanut(a);
-        int room = Math.round(PUi.dp(a, wide ? 236 : 220) * SetupPeanut.ROOM);   // as large as the largest tile it stands on: a tile that changes size only scales the drawing
-        tile.addView(peanut, new FrameLayout.LayoutParams(room, room, Gravity.CENTER));
+        if (EMU) {   // EMU NATIVE: a still logo tile (the launcher icon's blue-to-purple disc with its white E); the peanut stays off the window, only its clock runs
+            logo = logo(a);
+            tile.addView(logo, new FrameLayout.LayoutParams(0, 0, Gravity.CENTER));
+        } else {
+            logo = null;
+            int room = Math.round(PUi.dp(a, wide ? 236 : 220) * SetupPeanut.ROOM);   // as large as the largest tile it stands on: a tile that changes size only scales the drawing
+            tile.addView(peanut, new FrameLayout.LayoutParams(room, room, Gravity.CENTER));
+        }
         col.addView(tile, new LinearLayout.LayoutParams(0, 0));
         if (wide) {
             // the stage as high as the screen, not as the step: a step taller than the screen (it scrolls) leaves the peanut where every other step has it
@@ -239,6 +248,23 @@ final class SetupPage {
         tl.topMargin = top;
         tile.setLayoutParams(tl);
         peanut.disc(disc);
+        if (logo != null) {   // EMU NATIVE: the logo's disc a little inside the tile, the tile's ring around it
+            int side = Math.round(disc * 0.78f);
+            FrameLayout.LayoutParams ll = (FrameLayout.LayoutParams) logo.getLayoutParams();
+            if (ll.width != side) { ll.width = ll.height = side; logo.setLayoutParams(ll); }
+        }
+    }
+
+    /** EMU NATIVE: the in-app logo (the launcher icon's look): the logo's blue-to-purple gradient disc with the app's white E mark (R.drawable.ic_banana_happy, the E in this build) */
+    private static ImageView logo(Activity a) {
+        ImageView v = new ImageView(a);
+        GradientDrawable disc = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] {0xFF2E7CF6, 0xFF6A5CFF, 0xFFA855F7});
+        disc.setShape(GradientDrawable.OVAL);
+        v.setBackground(disc);
+        v.setImageResource(R.drawable.ic_banana_happy);
+        v.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        v.setContentDescription("Emu Native");
+        return v;
     }
 
     /** What a step shows, in one string: the same twice, and the step is not built again (Home builds its box on every scan, resume and stale check) */
@@ -313,6 +339,7 @@ final class SetupPage {
             page = null;
             tile = null;
             peanut = null;
+            logo = null;
             stageView = null;
             shown = null;
             shownStep = null;
@@ -393,6 +420,7 @@ final class SetupPage {
         }
         head.addView(PUi.section(a, over));
         PUi.add(page, head, s == Step.WELCOME || wide ? 0 : 14);
+        PUi.add(page, progress(a, s, st), 10, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         TextView q = PUi.text(a, question(a, s), s == Step.WELCOME ? 34 : 28, R.color.bn_text, 800);
         q.setAccessibilityHeading(true);
         PUi.add(page, q, 4);
@@ -448,10 +476,10 @@ final class SetupPage {
     private static String line(Activity a, Step s, SetupSteps.State st) {
         switch (s) {
             case WELCOME: return "Your own Switch games, built for this device. Four short steps: file access, your keys, your firmware, your games.";
-            case ACCESS: return "The app reads your games and your firmware where you keep them, on this device or an SD card. Android asks for this once.";
-            case KEYS: return "The prod.keys of your own console. The app opens NSP and XCI files with them; they never leave this device.";
-            case FIRMWARE: return "Games take their fonts from it, Miis their parts. The same version as your keys.";
-            case GAMES: return "Every folder with NSP, NSZ, XCI, XCZ, .nup files or dump folders. Add each place you keep games.";
+            case ACCESS: return "So the app can read your games and firmware. Android asks once.";
+            case KEYS: return "Your own console's prod.keys. They never leave this device.";
+            case FIRMWARE: return "Same version as your keys. Games take their fonts from it.";
+            case GAMES: return "Add every folder with your game files.";
             default:
                 return "In " + count(st.gameFolders, "game folder") + (st.addonFolders > 0 ? ", with " + count(st.addonFolders, "update and DLC folder") : "")
                         + ". Anything here can be changed later in Settings.";
@@ -720,6 +748,44 @@ final class SetupPage {
     // ---- Pieces ----
 
     /** "Step 2 of 4" */
+    /**
+     * The progress checklist under the header, on every screen: the four counted steps (File access, Keys, Firmware, Games). Done: a check in the accent;
+     * the screen's own step: highlighted on the tint; the others: muted. Not a button: Back and the step's own buttons move through the setup
+     */
+    private static View progress(Activity a, Step s, SetupSteps.State st) {
+        Flow row = new Flow(a);
+        row.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        StringBuilder said = new StringBuilder("Setup progress: ");
+        String[] names = {"File access", "Keys", "Firmware", "Games"};
+        int accent = PUi.col(a, R.color.bn_accent), quiet = PUi.col(a, R.color.bn_text_2), text = PUi.col(a, R.color.bn_text);
+        for (int i = 0; i < SetupSteps.COUNTED.size(); i++) {
+            Step c = SetupSteps.COUNTED.get(i);
+            boolean done = SetupSteps.done(c, st), here = c == s;
+            LinearLayout item = PUi.row(a);
+            item.setGravity(Gravity.CENTER_VERTICAL);
+            item.setMinimumHeight(PUi.dp(a, 28));
+            item.setPadding(PUi.dp(a, 8), PUi.dp(a, 3), PUi.dp(a, 10), PUi.dp(a, 3));
+            if (here) item.setBackground(PUi.round(PUi.col(a, R.color.bn_tint), PUi.dp(a, 14), accent, PUi.dp(a, 1)));
+            int ink = done ? accent : here ? text : quiet;
+            ImageView ic = new ImageView(a);
+            ic.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            Drawable d = Icons.get(a, done ? "check" : c.icon, Icons.Ink.NORMAL);
+            if (d != null) { d = d.mutate(); d.setTint(done ? accent : here ? accent : quiet); }
+            ic.setImageDrawable(d);
+            item.addView(ic, new LinearLayout.LayoutParams(PUi.dp(a, 14), PUi.dp(a, 14)));
+            TextView t = PUi.text(a, names[i], 12, R.color.bn_text, here || done ? 700 : 500);
+            t.setTextColor(ink);
+            LinearLayout.LayoutParams tl = PUi.wrap();
+            tl.setMarginStart(PUi.dp(a, 6));
+            item.addView(t, tl);
+            if (!done && !here) item.setAlpha(0.7f);
+            row.addView(item);
+            said.append(names[i]).append(done ? " done" : here ? " current" : " to do").append(i < SetupSteps.COUNTED.size() - 1 ? ", " : "");
+        }
+        row.setContentDescription(said);
+        return row;
+    }
+
     private static String place(Step s) { return String.format(Locale.ROOT, "Step %d of %d", SetupSteps.number(s), SetupSteps.COUNTED.size()); }
 
     private enum Chip { NORMAL, ADD, DONE, WARN }

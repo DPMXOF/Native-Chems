@@ -415,7 +415,7 @@ public final class Rail {
         if (ring == null) {
             android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
             g.setStroke(Look.dp(c, 2), Look.YELLOW);
-            g.setColor(0x14FFD54F);
+            g.setColor(0x148B7CFF);
             g.setCornerRadius(Look.dp(c, 12));
             ring = new android.graphics.drawable.InsetDrawable(g, Look.dp(c, 9), Look.dp(c, 5), Look.dp(c, 9), Look.dp(c, 5));
         }
