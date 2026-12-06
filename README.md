@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="android/app/src/emunative/res/mipmap-xxxhdpi/ic_launcher.png" width="128" height="128" alt="Emu Native logo">
+</p>
+
 <h1 align="center">Emu Native</h1>
 
 <p align="center">
