@@ -478,13 +478,34 @@ android {
     }
     signingConfigs {
         if (nxLive || nxRelease) live { storeFile file(signStore); storePassword signPass; keyAlias signAlias; keyPassword signPass }   // PEANUTS: nxRelease too
+        // EMU NATIVE: one fixed debug key for every CI build, so each build
+        // installs over the last one. The keystore is stored base64-encoded
+        // (this repo is pushed as text) and decoded at configuration time.
+        // This is a DEBUG key with the public android/android credentials —
+        // never a release key; the release key must never live in this repo.
+        if (nxApp == 'emunative') {
+            emunative {
+                def keystoreFile = file('emunative-debug.p12')
+                if (!keystoreFile.exists()) {
+                    keystoreFile.bytes = file('emunative-debug.p12.base64').text.replaceAll('\\s', '').decodeBase64()
+                }
+                storeFile keystoreFile
+                storePassword 'android'
+                keyAlias 'androiddebugkey'
+                keyPassword 'android'
+                storeType 'PKCS12'
+                v1SigningEnabled true
+                v2SigningEnabled true
+                v3SigningEnabled true
+            }
+        }
     }
     buildTypes {
         debug { jniDebuggable true }
         release {
             minifyEnabled false
             debuggable !(nxLive || nxRelease)       // bring-up builds: run-as and the app's files stay reachable over adb; the release is not debuggable (PEANUTS: nxRelease too)
-            signingConfig nxLive || nxRelease ? signingConfigs.live : signingConfigs.debug
+            signingConfig nxLive || nxRelease ? signingConfigs.live : (nxApp == 'emunative' ? signingConfigs.emunative : signingConfigs.debug)
         }
     }
     externalNativeBuild {
