@@ -35,7 +35,8 @@ import dev.nxnative.android.R;
  * <ul>
  * <li>A window 600 dp wide or more (the Thor's top screen, a tablet, a phone on its side): the sections in a sidebar at the left, each with its Peanuts icon,
  * the selected one on banana yellow; the section's rows at the right, in upstream's scrolling column.</li>
- * <li>A narrow phone: the section's page, with a button of three lines at its top that opens a drawer of the sections.</li>
+ * <li>A narrow phone: Settings opens on the list of its sections (the hub), a row each; a section's page has a button of three lines at its top that
+ * opens a drawer of the sections, and Back goes to the list.</li>
  * </ul>
  * The section that shows is kept while the app runs, so Back from Advanced, a game's page or another screen comes back to it.
  */
@@ -51,7 +52,7 @@ public final class SettingsPage {
     private static DeviceScreens.Kind kind = DeviceScreens.Kind.PHONE;   // two screens, a foldable, a handheld, a tablet or a phone: Screens' icon, tile and page say so
     private static final Map<View, String> rowIcons = new HashMap<>();   // the icon a row's tile shows now, for the rows whose icon follows their value
     private static boolean tablet;               // a tablet (its smaller side 600 dp or more): the sections as tiles (the hub), a section's page with Back
-    private static boolean atHub = true;         // a tablet's Settings shows its tiles (again when Settings is opened from Home: homeBuilt)
+    private static boolean atHub = true;         // Settings shows its sections (a tablet's tiles, a phone's list; again when opened from Home: homeBuilt)
     private static LinearLayout hubPage;
     private static final Map<String, LinearLayout> pages = new HashMap<>();   // each section's column, built once per lay()
     private static final List<View> entries = new ArrayList<>();              // the sidebar's entries (wide)
@@ -103,8 +104,8 @@ public final class SettingsPage {
         entries.clear();
         if (wide) sidebar(a, content);
         if (SettingsSections.section(current) == null) current = "library";
-        hubPage = tablet ? hub(a) : null;
-        if (tablet && atHub) showHub(false);
+        hubPage = wide ? null : hub(a);   // a tablet and a narrow phone open on the sections; wide keeps its sidebar
+        if (atHub && hubPage != null) showHub(false);
         else show(current, false);
         if (wide && !content.isInTouchMode()) content.post(() -> {   // a controller: the focus starts on the selected section (a page that keeps its place moves it on after)
             if (pane != content) return;
@@ -162,7 +163,7 @@ public final class SettingsPage {
     static void homeBuilt() { atHub = true; }
 
     /** The section that shows (its key: library, console, …), or "hub" while a tablet shows the tiles of the sections */
-    public static String current() { return tablet && atHub ? "hub" : current; }
+    public static String current() { return atHub && !wide ? "hub" : current; }
 
     /**
      * MainActivity.onBackPressed (PEANUTS hook): on a tablet, Back from a section's page goes to the tiles of the sections; true when it did. Elsewhere,
@@ -173,7 +174,7 @@ public final class SettingsPage {
         if (dev.peanuts.mods.CheatsPage.onBack(a)) return true;   // a game's Mods & Cheats: back to the game's page
         if (GamePage.onBack(a)) return true;   // a game's page in areas: an area back to its tiles
         if (BuildsPage.onBack(a)) return true;   // the Builds page: back to Home
-        if (!tablet || atHub || a != owner || pane == null || !pane.isAttachedToWindow()) return false;
+        if (wide || atHub || a != owner || pane == null || !pane.isAttachedToWindow()) return false;
         toHub();
         return true;
     }
@@ -229,6 +230,14 @@ public final class SettingsPage {
         h.addView(title, PUi.weight());
         h.addView(iconButton(a, "search", R.drawable.ic_search, "Search settings", v -> openSearch(a)));
         col.addView(h);
+        if (a.getResources().getConfiguration().screenWidthDp < WIDE_DP) {   // a narrow phone: the sections as a list, a row each
+            LinearLayout list = PUi.listCard(a);
+            int lp5 = PUi.dp(a, 5);
+            list.setPadding(lp5, lp5, lp5, lp5);
+            for (SettingsSections.Section s : SettingsSections.ALL) PUi.add(list, hubRow(a, s), 1);
+            PUi.add(col, list, 14);
+            return col;
+        }
         int avail = Math.min(a.getResources().getConfiguration().screenWidthDp, PAGE_DP) - 40;
         int cols = Math.max(3, Math.min(5, avail / 160));
         LinearLayout row = null;
@@ -270,15 +279,51 @@ public final class SettingsPage {
         t.setClickable(true);
         t.setFocusable(true);
         t.setContentDescription(s.label + ". " + SettingsSections.summary(s, kind));
-        t.setOnClickListener(v -> {
-            Haptics.play(v, Haptics.Word.CLICK);
-            show(s.key, true);
-            LinearLayout page = pages.get(s.key);
-            if (page != null && !page.isInTouchMode()) page.post(() -> {   // a controller: on the section's first row (its tile has gone with the tiles)
-                for (View f : page.getFocusables(View.FOCUS_FORWARD)) if (!isIn(f, page.getChildAt(0))) { f.requestFocus(); return; }
-            });
-        });
+        t.setOnClickListener(v -> fromHub(v, s.key));
         return t;
+    }
+
+    /** A tile or a row of the sections opens its section's page */
+    private static void fromHub(View v, String key) {
+        Haptics.play(v, Haptics.Word.CLICK);
+        show(key, true);
+        LinearLayout page = pages.get(key);
+        if (page != null && !page.isInTouchMode()) page.post(() -> {   // a controller: on the section's first row (its tile has gone with the tiles)
+            for (View f : page.getFocusables(View.FOCUS_FORWARD)) if (!isIn(f, page.getChildAt(0))) { f.requestFocus(); return; }
+        });
+    }
+
+    /** A narrow phone's row of the sections, as the drawer's entries: its icon, its name over its line; a tap or A opens the section */
+    private static View hubRow(Activity a, SettingsSections.Section s) {
+        LinearLayout e = PUi.row(a);
+        e.setTag(new Entry(s.key, true));
+        e.setMinimumHeight(PUi.dp(a, 64));
+        int pad = PUi.dp(a, 14);
+        e.setPadding(pad, PUi.dp(a, 10), pad, PUi.dp(a, 10));
+        e.setBackground(PUi.ripple(a, PUi.round(Color.TRANSPARENT, PUi.dp(a, 14), 0, 0)));
+        ImageView ic = new ImageView(a);
+        ic.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        ic.setImageDrawable(Icons.get(a, icon(s), Icons.Ink.NORMAL));
+        int size = PUi.dp(a, 22);
+        e.addView(ic, new LinearLayout.LayoutParams(size, size));
+        LinearLayout t = new LinearLayout(a);
+        t.setOrientation(LinearLayout.VERTICAL);
+        TextView name = PUi.text(a, s.label, 15, R.color.bn_text, 600);
+        name.setSingleLine(true);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        t.addView(name);
+        TextView line = PUi.text(a, SettingsSections.summary(s, kind), 13, R.color.bn_text_2, 400);
+        line.setMaxLines(2);
+        line.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        PUi.add(t, line, 2);
+        LinearLayout.LayoutParams tp = PUi.weight();
+        tp.setMarginStart(PUi.dp(a, 14));
+        e.addView(t, tp);
+        e.setFocusable(true);
+        e.setClickable(true);
+        e.setContentDescription(s.label + ". " + SettingsSections.summary(s, kind));
+        e.setOnClickListener(v -> fromHub(v, s.key));
+        return e;
     }
 
     /**
@@ -477,7 +522,7 @@ public final class SettingsPage {
     private static void show(String key, boolean animate) {
         LinearLayout page = pages.get(key);
         if (page == null || pane == null) return;
-        boolean changed = !key.equals(current) || (tablet && atHub);   // another section opens at its top; the same one built again stays where it was
+        boolean changed = !key.equals(current) || (atHub && !wide);   // another section opens at its top; the same one built again stays where it was
         current = key;
         atHub = false;
         if (page.getParent() != pane) {
