@@ -14,7 +14,7 @@ nxGames.each { g ->
 }
 // PEANUTS: -PnxGenericHost=true builds one libnxhost.so/libnxlaunch.so for nxGames instead of one compiled-in pair per title.
 // Each title still needs its own runtime profile data (dm/peanuts/profile/gen_runtime_profile.py), packed into assets below, not a compiled header.
-def nxGenericHost = providers.gradleProperty('nxGenericHost').getOrElse(providers.gradleProperty('nxApp').getOrElse('') == 'peanuts' ? 'true' : 'false') == 'true'   // PEANUTS: on by default for the Peanuts app; -PnxGenericHost=false gives one host per title
+def nxGenericHost = providers.gradleProperty('nxGenericHost').getOrElse(providers.gradleProperty('nxApp').getOrElse('') in ['peanuts', 'emunative'] ? 'true' : 'false') == 'true'   // PEANUTS: on by default for the Peanuts app; -PnxGenericHost=false gives one host per title
 // -PnxPlay=true builds a second app (dev.nxnative.android.play, "Banana Native") that installs beside the test app, so test installs leave it alone
 def nxPlay = providers.gradleProperty('nxPlay').getOrElse('false') == 'true'
 // -PnxApp=<suffix> builds another test app, dev.nxnative.android.<suffix> ("Banana Native <suffix>", or -PnxLabel), beside the test app: one game's bring-up (-PnxApp=mkw) installs
@@ -30,9 +30,9 @@ if (nxLive && (nxPlay || nxApp)) throw new GradleException('nxLive builds the re
 // (NX_SIGN_STORE, NX_SIGN_ALIAS, NX_SIGN_PASS, as nxLive), so an update installs over it and adb cannot run-as into the user's keys; give -PnxVersion=X.Y.Z for the update check
 def nxRelease = providers.gradleProperty('nxRelease').getOrElse('false') == 'true'
 if (nxRelease && nxApp != 'peanuts') throw new GradleException('nxRelease builds the Peanuts Native release: give -PnxApp=peanuts')
-def nxVersion = providers.gradleProperty('nxVersion').getOrElse('0.1-bringup')
+def nxVersion = providers.gradleProperty('nxVersion').getOrElse('0.0.4')
 // PEANUTS: without -PnxVersionCode a version X.Y.Z or X.Y.Z.W (a "-<suffix>" after it ignored) gives X*10^7 + Y*10^5 + Z*10^2 + W, which rises with every release and
-// hotfix (peanuts/docs/RELEASING.md); any other version (the default 0.1-bringup) keeps 1, so a test app built without a version never goes down
+// hotfix (peanuts/docs/RELEASING.md); a version that is not X.Y.Z keeps 1, so a test app built without a version never goes down
 def nxVersionCode = providers.gradleProperty('nxVersionCode').orNull?.toInteger()
 if (nxVersionCode == null) {
     def m = nxVersion =~ /^(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?(?:-.*)?$/
@@ -444,16 +444,25 @@ android {
                 // run time, instead of a compiled-in pair per title - gated here, not on by default, so the per-title path (today's APK) stays available.
                 if (nxGenericHost) {
                     arguments '-DNX_GENERIC_HOST=ON', '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON', "-DNX_LSFG=${nxLsfg ? 'ON' : 'OFF'}"
-                    targets(*(['nxhost', 'nxlaunch', 'nxadreno', 'hook_impl', 'main_hook'] + (nxApp == 'peanuts' ? ['nximport'] : [])))
+                    targets(*(['nxhost', 'nxlaunch', 'nxadreno', 'hook_impl', 'main_hook'] + (nxApp in ['peanuts', 'emunative'] ? ['nximport'] : [])   /* EMU NATIVE: the importer too */))
                 } else {
                     arguments "-DNX_GAMES=${nxGames.join(',')}", '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON', "-DNX_LSFG=${nxLsfg ? 'ON' : 'OFF'}"
                     // a host and its shim per game, then the custom GPU drivers' loader and hooks (DM_VK_DRIVER)
-                    targets(*(nxGames.collectMany { ["nxhost_$it".toString(), "nxlaunch_$it".toString()] } + ['nxadreno', 'hook_impl', 'main_hook'] + (nxApp == 'peanuts' ? ['nximport'] : [])))   // PEANUTS: the importer library
+                    targets(*(nxGames.collectMany { ["nxhost_$it".toString(), "nxlaunch_$it".toString()] } + ['nxadreno', 'hook_impl', 'main_hook'] + (nxApp in ['peanuts', 'emunative'] ? ['nximport'] : [])   /* EMU NATIVE: the importer too */))   // PEANUTS: the importer library
                 }
             }
         }
     }
     buildFeatures { buildConfig true }
+    // EMU NATIVE: the emunative build is a product flavor, so its resources layer
+    // as build type > flavor > main — the E overlay (build type) wins over the
+    // Peanuts flavor's resources, which win over main's. Without the flavor, the
+    // two overlays would sit in one source set and the merge would reject their
+    // six shared drawables as duplicates.
+    if (nxApp == 'emunative') {
+        flavorDimensions 'app'
+        productFlavors { emunative { } }
+    }
     // The icon's variant badge: a "T" dot on the test app, none on the play app (res/drawable/ic_launcher_badge*.xml)
     sourceSets {
         main {
@@ -462,19 +471,41 @@ android {
             java.srcDirs += '../../dm/third_party/mistel/java'   // PEANUTS: Mistel's MIT library for .mncf cheat files, shipped unchanged (dm/third_party/mistel/README.md)
         }
         if (nxApp == 'peanuts') { release { res.srcDirs += 'src/peanuts/res' }; debug { res.srcDirs += 'src/peanuts/res' } }   // PEANUTS: peanut icon/background overlay (a build type's res overrides main's by name)
+        if (nxApp == 'emunative') { emunative { res.srcDirs = ['src/peanuts/res'] }; release { res.srcDirs += 'src/emunative/res' }; debug { res.srcDirs += 'src/emunative/res' } }   // EMU NATIVE: the flavor set holds the Peanuts flavor's resources only; the E icon/background overlay lives in the build-type sets, which outrank the flavor
         // The service and its permissions, merged over the main manifest (a build type's manifest is an overlay)
         release { manifest.srcFile 'src/ondevice/AndroidManifest.xml' }
         debug { manifest.srcFile 'src/ondevice/AndroidManifest.xml' }
     }
     signingConfigs {
         if (nxLive || nxRelease) live { storeFile file(signStore); storePassword signPass; keyAlias signAlias; keyPassword signPass }   // PEANUTS: nxRelease too
+        // EMU NATIVE: one fixed debug key for every CI build, so each build
+        // installs over the last one. The keystore is stored base64-encoded
+        // (this repo is pushed as text) and decoded at configuration time.
+        // This is a DEBUG key with the public android/android credentials —
+        // never a release key; the release key must never live in this repo.
+        if (nxApp == 'emunative') {
+            emunative {
+                def keystoreFile = file('emunative-debug.p12')
+                if (!keystoreFile.exists()) {
+                    keystoreFile.bytes = file('emunative-debug.p12.base64').text.replaceAll('\\s', '').decodeBase64()
+                }
+                storeFile keystoreFile
+                storePassword 'android'
+                keyAlias 'androiddebugkey'
+                keyPassword 'android'
+                storeType 'PKCS12'
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
+            }
+        }
     }
     buildTypes {
         debug { jniDebuggable true }
         release {
             minifyEnabled false
             debuggable !(nxLive || nxRelease)       // bring-up builds: run-as and the app's files stay reachable over adb; the release is not debuggable (PEANUTS: nxRelease too)
-            signingConfig nxLive || nxRelease ? signingConfigs.live : signingConfigs.debug
+            signingConfig nxLive || nxRelease ? signingConfigs.live : (nxApp == 'emunative' ? signingConfigs.emunative : signingConfigs.debug)
         }
     }
     externalNativeBuild {
@@ -553,8 +584,8 @@ if (nxApp == 'peanuts') {
     tasks.matching { it.name == 'packageRelease' }.configureEach { outputs.upToDateWhen { false } }
 }
 tasks.register('apk', Copy) {
-    dependsOn 'assembleRelease'
-    from(layout.buildDirectory.dir('outputs/apk/release')) { include '*.apk' }
+    dependsOn(nxApp == 'emunative' ? 'assembleEmunativeRelease' : 'assembleRelease')   // EMU NATIVE: the emunative flavor's variant is emunativeRelease
+    from(layout.buildDirectory.dir(nxApp == 'emunative' ? 'outputs/apk/emunative/release' : 'outputs/apk/release')) { include '*.apk' }
     into layout.projectDirectory.dir('out')
     rename { nxRelease ? "peanuts-native-${nxVersion}.apk" :   /* PEANUTS: nxRelease */ nxLive ? "banana-native-${nxVersion}.apk" : nxPlay ? 'nxnative-android-play.apk' : nxApp ? "nxnative-android-${nxApp}.apk" : 'nxnative-android.apk' }
 }

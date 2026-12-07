@@ -19,8 +19,7 @@ import android.view.Gravity;
 import android.widget.ProgressBar;
 
 /**
- * The app's one progress bar: the building cover's strip (Library), on the build card, the Prepare card (Ondevice), the second screen's build card
- * (BottomPanel), the build log's and the GPU driver page's bars too, in place of the platform's thin horizontal bar that Ui.progress / PUi.progress make
+ * The app's one progress bar: the building cover's strip (Library), on the build card, the Prepare card (Ondevice), the build log's and the GPU driver page's bars too, in place of the platform's thin horizontal bar that Ui.progress / PUi.progress make
  * (PUi stays a verbatim copy of Ui; upstream's own screens, the app update and the game's shader prewarm, keep theirs). 6 dp high, rounded ends, banana deep on its track; the height is fixed
  * here (min and max height), so any layout gives the same bar. Indeterminate (upstream's Prepare, which reports no percent): the same 6 dp track, faintly
  * lit, with a soft light gliding through ({@link Sweep}), not the platform's thin animated line.

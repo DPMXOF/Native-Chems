@@ -31,7 +31,7 @@ def built_rows():
             src = (MAIN.parent / f'{owner}.java').read_text(encoding='utf-8')
             rows += ROW.findall(between(src, 'static Ui.Setting defaultRow(', '\n    }\n'))
     lib = (UI / 'LibrarySettings.java').read_text(encoding='utf-8')
-    rows += ROW.findall(between(lib, 'public static void add(Activity a, LinearLayout content)', 'private static CharSequence companionsValue'))
+    rows += ROW.findall(between(lib, 'public static void add(Activity a, LinearLayout content)', '    static void refreshRows() {'))
     if 'card.addView(KitsUi.row(a))' in lib:   # Build kits: the row is built in its own file (an APK that downloads kits only)
         kits = (UI / 'KitsUi.java').read_text(encoding='utf-8')
         rows += ROW.findall(between(kits, 'static View row(Activity a) {', '\n    }\n'))
@@ -45,6 +45,9 @@ def built_rows():
     if 'Popups.rows(a, card);' in lib:
         popups = (UI / 'Popups.java').read_text(encoding='utf-8')
         rows += re.findall(r'(?:toggle|choice)\(a, card, "([^"]+)"', between(popups, 'public static void rows(Activity a, LinearLayout card) {', '\n    }\n'))
+    # the Users rows UsersPage.fill builds itself (the users as cards, Who's playing? and the Miis): "Who's playing?" is a card of its own, not a row the table places
+    users = (REPO / 'android/app/src/main/java/dev/peanuts/users/UsersPage.java').read_text(encoding='utf-8')
+    rows += [r for r in ROW.findall(users) if r != "Who's playing?"]
     return rows
 
 
@@ -106,7 +109,7 @@ class Values(unittest.TestCase):
         """Each start of a value BY_VALUE knows is how Settings starts that row's value line (after an upstream change of that text the row would only
         keep the table's icon; this says so); a row with "on" and "off" has a switch"""
         rules = by_value()
-        self.assertGreaterEqual(len(rules), 6)
+        self.assertGreaterEqual(len(rules), 4)
         built = set(built_rows())
         src = ''.join((MAIN.parent / f).read_text(encoding='utf-8') for f in ('MainActivity.java', 'ScreenMode.java'))
         src += (UI / 'LibrarySettings.java').read_text(encoding='utf-8')
@@ -157,23 +160,18 @@ class Wiring(unittest.TestCase):
         self.assertIn('setNextFocusDownId(first.getId())', about)
 
     def test_tablet_back_from_advanced_keeps_the_section(self):
-        # On a tablet, Advanced replaced Settings' column, its detach was taken for Settings closing, and Back from Advanced landed on the tiles
+        # On a tablet, Advanced replaced Settings' column, and Back from Advanced landed on the tiles
         # (#315's review). The tiles come back only by Back from a section's page (showHub) and when Home is built (homeBuilt)
         page = (UI / 'SettingsPage.java').read_text(encoding='utf-8')
-        detach = between(page, 'public void onViewDetachedFromWindow(View v) {', '\n            }\n')
-        self.assertNotIn('atHub', detach, "Settings' column detached (Home, or Advanced over it) changes nothing of what shows")
         on = [m.start() for m in re.finditer(r'(?<!boolean )\batHub = true;', page)]   # not its first value
         self.assertEqual(len(on), 2, 'the tiles come back in two places only')
         show_hub = page.index('private static void showHub(boolean animate) {')
         home = page.index('static void homeBuilt() { atHub = true; }')
         self.assertEqual(sorted(on), sorted([page.index('atHub = true;', show_hub), home + len('static void homeBuilt() { ')]))
-        bottom = (UI / 'BottomScreen.java').read_text(encoding='utf-8')
-        self.assertIn('SettingsPage.homeBuilt();', between(bottom, 'public static void home(Activity a, Runnable settings) {', '\n    }\n'))
         main = MAIN.read_text(encoding='utf-8')
-        self.assertIn('dev.peanuts.ui.BottomScreen.home(this, () -> page(true));', between(main, 'private void buildHome(LinearLayout content) {', '\n    }\n'))
         # Back from Advanced builds Settings again (closeAdvanced), and lay() then shows the section it left
         self.assertIn('if (advancedOpen) closeAdvanced();', main)
-        self.assertIn('if (tablet && atHub) showHub(false);\n        else show(current, false);', page)
+        self.assertIn('if (atHub && hubPage != null) showHub(false);\n        else show(current, false);', page)
 
     def test_control_interface_names_sections(self):
         ctl = (REPO / 'android/app/src/main/java/dev/peanuts/ctl/Ctl.java').read_text(encoding='utf-8')
@@ -193,7 +191,7 @@ class Lifetime(unittest.TestCase):
         held = re.findall(r'^    private static (?:final )?([\w.<>, ]+?) (\w+)(?: = [^;]+)?;', page, re.M)
         views = re.compile(r'\b(Activity|View|LinearLayout|Dialog|AlertDialog|CharSequence)\b')
         names = [n for t, n in held if views.search(t)]
-        self.assertGreaterEqual(len(names), 13, names)
+        self.assertGreaterEqual(len(names), 12, names)
         forget = between(page, 'static void forget(Activity a) {', '\n    }\n')
         for n in names:
             self.assertRegex(forget, r'\b' + n + r'(?: = null;|\.clear\(\);)', n + " still holds the gone activity's views")

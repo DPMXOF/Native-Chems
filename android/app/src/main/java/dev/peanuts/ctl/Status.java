@@ -4,10 +4,8 @@ import android.content.Context;
 
 import dev.nxnative.android.BuildConfig;
 import dev.peanuts.GameReturn;
-import dev.peanuts.Installer;
 import dev.peanuts.PeanutsPrefs;
 import dev.peanuts.build.BuildPipeline;
-import dev.peanuts.settings.CompanionSection;
 import dev.peanuts.ui.CtlPort;
 
 import org.json.JSONObject;
@@ -148,29 +146,12 @@ final class Status {
                 m.put("listed", r.listed);
                 m.put("game", r.game);
                 m.put("pack", r.pack);
-                Map<String, Object> comp = companion(r.companionRoot, r.titleId);
-                m.put("has_companion", comp != null);
-                m.put("companion", comp);
                 out.add(m);
             }
         } catch (RuntimeException e) {
             android.util.Log.w(Ctl.TAG, "library not read: " + e);
         }
         return out;
-    }
-
-    /**
-     * The game's companion: the package beside its pack whose manifest names the title, as the runtime picks it (CompanionSection.packageFor; the app's own
-     * packs share one folder of packages), with its version from installed.json; null when the folder has none for this title
-     */
-    private static Map<String, Object> companion(File root, String titleId) {
-        String pkg = CompanionSection.packageFor(root, titleId);
-        if (pkg == null) return null;
-        String v = Installer.installedVersion(root, pkg);
-        Map<String, Object> m = new LinkedHashMap<>();
-        m.put("package", pkg);
-        m.put("version", v == null || v.equals("?") ? null : v);   // "?": installed, its version not recorded
-        return m;
     }
 
     /** The rows with the game that is built now marked building, as its cover is: the library's own build, or upstream's Prepare job. The kept rows are not changed */

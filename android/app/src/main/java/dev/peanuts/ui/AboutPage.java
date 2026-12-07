@@ -31,8 +31,8 @@ import dev.nxnative.android.R;
  * <ul>
  * <li>Overview: the app's badge, its name and version (the build tag below, to copy), what it is, Check for updates and two links; beside it Peanuts
  * cracked, the app's own peanut cracked open (CrackedPeanut) over the count.</li>
- * <li>Games: the games this version includes (the game catalog, peanuts/games.json, copied into the app as a raw resource), All, the ones new in this
- * version and the ones with a companion, each a card with its letter, name, version and tag.</li>
+ * <li>Games: the games this version includes (the game catalog, peanuts/games.json, copied into the app as a raw resource), All and the ones new in this
+ * version, each a card with its letter, name, version and tag.</li>
  * <li>Credits: the makers of the three projects, and up to ten contributors, the rest behind Everyone on GitHub (AboutData).</li>
  * <li>Licenses: what Peanuts Native is built on and what it carries, each opening its page or notice.</li>
  * </ul>
@@ -92,7 +92,7 @@ final class AboutPage {
         LinearLayout names = new LinearLayout(a);
         names.setOrientation(LinearLayout.VERTICAL);
         names.setPadding(PUi.dp(a, 14), 0, 0, 0);
-        names.addView(PUi.text(a, "Peanuts Native", 24, R.color.bn_text, 800));
+        names.addView(PUi.text(a, "Emu Native", 24, R.color.bn_text, 800));
         String id = dev.nxnative.android.BuildConfig.NX_PEANUTS_ID;
         if (!id.isEmpty()) PUi.add(names, PUi.text(a, id, 15, R.color.bn_text_2, 600), 2);
         top.addView(names, PUi.weight());
@@ -158,10 +158,10 @@ final class AboutPage {
 
     // ---- Games ----
 
-    /** A game of the catalog: its name, the newest version this app builds, whether it came in this version, whether it has a companion */
+    /** A game of the catalog: its name, the newest version this app builds, whether it came in this version */
     private static final class Game {
         String name = "", version = "";
-        boolean isNew, companion;
+        boolean isNew;
     }
 
     private static String appVersion = "";
@@ -181,7 +181,6 @@ final class AboutPage {
                 JSONArray b = g.optJSONArray("builds");
                 if (b != null && b.length() > 0) x.version = b.getJSONObject(0).optString("display", b.getJSONObject(0).optString("version", ""));
                 x.isNew = !appVersion.isEmpty() && appVersion.equals(g.optString("since", ""));
-                x.companion = g.optBoolean("companion", false);
                 out.add(x);
             }
         } catch (Exception e) {
@@ -193,10 +192,10 @@ final class AboutPage {
     private static void games(Activity a, LinearLayout body, boolean wide) {
         List<Game> all = catalog(a);
         if (all.isEmpty()) { body.addView(PUi.small(a, "The list of games is not in this build.")); return; }
-        List<Game> fresh = new ArrayList<>(), comp = new ArrayList<>();
-        for (Game g : all) { if (g.isNew) fresh.add(g); if (g.companion) comp.add(g); }
-        String[] labels = {"All", "New in " + appVersion, "With a dual-screen companion"};
-        int[] counts = {all.size(), fresh.size(), comp.size()};
+        List<Game> fresh = new ArrayList<>();
+        for (Game g : all) { if (g.isNew) fresh.add(g); }
+        String[] labels = {"All", "New in " + appVersion};
+        int[] counts = {all.size(), fresh.size()};
         LinearLayout grid = new LinearLayout(a);
         grid.setOrientation(LinearLayout.VERTICAL);
         Flow chips = new Flow(a, PUi.dp(a, 8));
@@ -210,18 +209,18 @@ final class AboutPage {
                 filter = k;
                 Haptics.play(v, Haptics.Word.CLICK);
                 for (TextView t : chipViews) styleChip(a, t, ((Integer) t.getTag()) == filter);
-                grid(a, grid, wide, filter == 1 ? fresh : filter == 2 ? comp : all);
+                grid(a, grid, wide, filter == 1 ? fresh : all);
                 Motion.enterPage(grid, 0);
             });
             chip.setTag(k);
             chipViews.add(chip);
             chips.addView(chip);
         }
-        if ((filter == 1 && fresh.isEmpty()) || (filter == 2 && comp.isEmpty())) filter = 0;
+        if (filter == 1 && fresh.isEmpty()) filter = 0;
         for (TextView t : chipViews) styleChip(a, t, ((Integer) t.getTag()) == filter);
         body.addView(chips, PUi.fill());
         PUi.add(body, grid, 12);
-        grid(a, grid, wide, filter == 1 ? fresh : filter == 2 ? comp : all);
+        grid(a, grid, wide, filter == 1 ? fresh : all);
     }
 
     private static TextView filterChip(Activity a, String label, int count) {
@@ -280,7 +279,7 @@ final class AboutPage {
             v.setFontFeatureSettings("tnum");
             line.addView(v, PUi.wrap());
         }
-        String tag = g.isNew ? "New in " + appVersion : g.companion ? "Companion" : null;
+        String tag = g.isNew ? "New in " + appVersion : null;
         if (tag != null) {
             TextView t = PUi.text(a, tag, 11, R.color.bn_text_2, 600);
             t.setSingleLine(true);

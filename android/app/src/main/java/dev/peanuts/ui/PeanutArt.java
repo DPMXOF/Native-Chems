@@ -1,18 +1,27 @@
 package dev.peanuts.ui;
 
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.Shader;
 
 /**
  * The app's peanut (res/drawable/ic_banana.xml of the peanuts source set: the same shell, 108 units across) split along its seam: drawn by PrepareCover
  * while shaders are prepared, by CrackedPeanut on About, and by Crack when a peanut of the background is tapped. A crack runs down the seam, the halves
  * swing apart about the foot (54, 90) and show the two kernels. Coordinates are the drawable's 108 units; the caller scales.
+ * EMU NATIVE: the Emu Native build draws its own logo here instead (the launcher icon's blue-to-purple gradient disc with the white E), so the
+ * shader screen, the game's start cover, the first-run setup, About, the user switch and the amiibo stand show it in place of the peanut. It
+ * cracks and opens the same way; the two kernels are the gradient's blue and purple.
  */
 final class PeanutArt {
     static final float[] ZIG = {54, 18, 57, 27, 51, 36, 57, 45, 52, 54, 57, 63, 51, 72, 56, 81, 54, 92};   // the seam, top to foot
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path shell = new Path(), shade = new Path(), left = new Path(), right = new Path(), crack = new Path();
+    static final boolean EMU = dev.nxnative.android.BuildConfig.APPLICATION_ID.contains("emunative");   // EMU NATIVE: the Emu Native app's logo instead of the peanut
+    private final Path mark = new Path();   // EMU NATIVE: the E, in the disc
+    private final Paint markPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private int ink = 255;   // a falling half's alpha, drawn on each of its paints (no layer a frame: the setup's peanut draws in software)
 
     PeanutArt() {
@@ -25,6 +34,14 @@ final class PeanutArt {
         for (int i = 0; i < ZIG.length; i += 2) { left.lineTo(ZIG[i], ZIG[i + 1]); right.lineTo(ZIG[i], ZIG[i + 1]); }
         left.lineTo(0, 108); left.close(); right.lineTo(108, 108); right.close();
         line.setStyle(Paint.Style.STROKE); line.setStrokeJoin(Paint.Join.ROUND); line.setStrokeCap(Paint.Cap.ROUND);
+        if (EMU) {   // EMU NATIVE: the shell is the logo's disc (its foot still at (54, 90)), the E drawn in it as the launcher icon draws it
+            shell.rewind(); shell.addCircle(54, 55, 35, Path.Direction.CW);
+            mark.moveTo(40.7f, 37.3f); mark.lineTo(40.7f, 70.7f); mark.moveTo(40.7f, 37.3f); mark.lineTo(72.6f, 37.3f);
+            mark.moveTo(40.7f, 54f); mark.lineTo(66.7f, 54f); mark.moveTo(40.7f, 70.7f); mark.lineTo(72.6f, 70.7f);
+            Matrix m = new Matrix(); m.setScale(0.7f, 0.7f, 54, 54); m.postTranslate(-1f, 1f); mark.transform(m);
+            markPaint.setStyle(Paint.Style.STROKE); markPaint.setStrokeJoin(Paint.Join.ROUND); markPaint.setStrokeCap(Paint.Cap.ROUND);
+            markPaint.setStrokeWidth(10.5f * 0.7f); markPaint.setColor(0xFFFFFFFF);
+        }
     }
 
     /**
@@ -56,7 +73,7 @@ final class PeanutArt {
                 crack.lineTo(ZIG[i - 2] + (ZIG[i] - ZIG[i - 2]) * f, end);
                 break;
             }
-            line.setColor(0xFF5E3A17); line.setStrokeWidth(1.8f); line.setAlpha((int) (255 * (1 - swing)));
+            line.setColor(EMU ? 0xFF1B1446 : 0xFF5E3A17); line.setStrokeWidth(1.8f); line.setAlpha((int) (255 * (1 - swing)));
             c.save(); c.clipPath(shell); c.drawPath(crack, line); c.restore();
             line.setAlpha(255);
         }
@@ -70,8 +87,8 @@ final class PeanutArt {
         c.save();
         c.translate(0, 40 * drop * drop);
         c.rotate(18 * drop, (l + r) / 2, (t + b) / 2);
-        fill.setColor(0xFFB5532A); fill.setAlpha(a); c.drawOval(l, t, r, b, fill);
-        fill.setColor(0xFFD9825A); fill.setAlpha(a); c.drawOval(hl, ht, hr, hb, fill);
+        fill.setColor(EMU ? (t < 50 ? 0xFF2E7CF6 : 0xFFA855F7) : 0xFFB5532A); fill.setAlpha(a); c.drawOval(l, t, r, b, fill);   // EMU NATIVE: blue on top, purple below
+        fill.setColor(EMU ? (t < 50 ? 0xFF7FB0FF : 0xFFD3A6FF) : 0xFFD9825A); fill.setAlpha(a); c.drawOval(hl, ht, hr, hb, fill);
         c.restore();
     }
 
@@ -95,6 +112,13 @@ final class PeanutArt {
     }
 
     private void shellOnly(Canvas c) {
+        if (EMU) {   // EMU NATIVE: the gradient disc and its white E
+            fill.setShader(new LinearGradient(19, 20, 89, 90, new int[] {0xFF2E7CF6, 0xFF6A5CFF, 0xFFA855F7}, new float[] {0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+            fill.setColor(0xFFFFFFFF); fill.setAlpha(ink); c.drawPath(shell, fill); fill.setShader(null);
+            markPaint.setAlpha(ink); c.drawPath(mark, markPaint);
+            fill.setAlpha(255);
+            return;
+        }
         fill.setColor(0xFFD9A066); fill.setAlpha(ink); c.drawPath(shell, fill);
         fill.setColor(0xFFC08A52); fill.setAlpha(ink); c.drawPath(shade, fill);
         line.setColor(0xFF8C5A2B); line.setAlpha(ink); line.setStrokeWidth(2f); c.drawPath(shell, line);

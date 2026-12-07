@@ -97,8 +97,8 @@ public final class CtlPort {
     }
 
     /**
-     * The sheet's Build for a title with no sheet open: the base, the update chosen earlier or none (else the newest found), the DLC found and not left out, the companion
-     * as its switch stands (GameSheet.resumeState, what the build card's Resume uses). anyway is the answer to "Build anyway?"; without it a title that
+     * The sheet's Build for a title with no sheet open: the base, the update chosen earlier or none (else the newest found), the DLC found and not left out
+     * (GameSheet.resumeState, what the build card's Resume uses). anyway is the answer to "Build anyway?"; without it a title that
      * would be asked is refused. A game that is built already is refused: this is the first build, not Rebuild.
      * Returns null when the build was handed to the pipeline (a refusal of the pipeline itself then comes through dev.peanuts.ctl.Ctl.buildRefused), else
      * {code, sentence}.
@@ -124,7 +124,7 @@ public final class CtlPort {
         if (!anyway && GameSheet.wouldAsk(a, t))
             return new String[] {"wrong_version", "This version is not one of this app's versions of " + t.name + ": the game page asks \"Build anyway?\" first. The job command's try_anyway with this title_id gives that answer."};
         if (GameSheet.differs(a, t)) return new String[] {"refused", "The .nup of " + t.name + " does not hold what was chosen on its page: the reimport command makes it again."};
-        GameSheet.State s = GameSheet.resumeState(a, t, CompanionPort.forTitle(Library.catalogNow(), t.titleId));
+        GameSheet.State s = GameSheet.resumeState(a, t);
         s.buildAnyway = anyway;
         String why = lib.startBuild(s);
         return why == null ? null : new String[] {"refused", why};
@@ -165,7 +165,7 @@ public final class CtlPort {
         data.put("delete_first", first);
         if (!confirm) return new String[] {"needs_confirm", (first ? dev.peanuts.build.Reimport.deleteFirst(p, t.name) + " Found: " + dev.peanuts.build.Reimport.found(p) + "."
                 : dev.peanuts.build.Reimport.confirm(p, t.name)) + " Add -e confirm true."};
-        String why = GameSheet.reimport(a, lib, t, CompanionPort.forTitle(Library.catalogNow(), t.titleId), p, first, false);
+        String why = GameSheet.reimport(a, lib, t, p, first, false);
         return why == null ? null : new String[] {"refused", why};
     }
 

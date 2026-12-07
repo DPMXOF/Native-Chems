@@ -166,7 +166,6 @@ public final class ThemePage extends Activity {
     /** The theme put on again (a new one, or Custom's ground or accent changed) and this page made again in it */
     private void again(String k) {
         Themes.choose(this, k);
-        BottomScreen.restyle();
         Intent again = new Intent(getIntent()).putExtra(CHANGED, true).addFlags(Intent.FLAG_ACTIVITY_FORWARD_RESULT);
         startActivity(again);
         finish();
@@ -363,7 +362,7 @@ public final class ThemePage extends Activity {
                         }
                     }
                     done = unlocked != null ? Themes.name(unlocked) + " is unlocked. Happy holidays!"
-                            : ok ? null : request == REQ_PICTURE ? "That file is not a picture this phone can read." : "That file is not a theme from Peanuts Native.";
+                            : ok ? null : request == REQ_PICTURE ? "That file is not a picture this phone can read." : "That file is not a theme from Emu Native.";
                 }
             } catch (java.io.IOException | SecurityException e) {
                 Log.w(TAG, "Custom " + request + ": " + e);

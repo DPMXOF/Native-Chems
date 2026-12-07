@@ -2,17 +2,18 @@ package dev.peanuts.ui;
 
 /**
  * What About › Credits and Licenses list, with where each opens (its GitHub page or its notice). The README's credits are the source: the makers of the
- * three projects Peanuts Native stands on, up to ten of its contributors, and the notices of android/NOTICE.md and
+ * four projects Emu Native stands on, up to ten of its contributors, and the notices of android/NOTICE.md and
  * dm/third_party/README.md for the parts the app carries. peanuts/tests/test_peanuts_cracked.py checks the contributors against peanuts/contributors.tsv.
  */
 final class AboutData {
     private AboutData() {}
 
-    static final String REPO = "https://github.com/igawa6/peanuts-native";
+    static final String REPO = "https://github.com/Kenny-PR/Emu-Native";   // EMU NATIVE: this fork's repository
     static final String CONTRIBUTORS = REPO + "/graphs/contributors";
 
     /** The makers: name, project, page */
     static final String[][] MADE_BY = {
+            {"Kenny-PR", "Emu Native", "https://github.com/Kenny-PR"},   // EMU NATIVE: this fork's maker, first
             {"igawa6", "Peanuts Native", "https://github.com/igawa6"},
             {"moceure", "Banana Native", "https://git.eden-emu.dev/moceure"},
             {"seedds", "nxnative", "https://github.com/seedds"},
@@ -23,6 +24,7 @@ final class AboutData {
 
     /** Built on: name, what it is, its license, its page */
     static final String[][] BUILT_ON = {
+            {"Peanuts Native", "igawa6", "GPL-3.0-or-later", "https://github.com/igawa6/peanuts-native"},   // EMU NATIVE: this fork's upstream, first
             {"Banana Native", "moceure", "GPL-3.0-or-later", "https://git.eden-emu.dev/moceure/BananaNative"},
             {"nxnative", "seedds", "MIT", "https://github.com/seedds/nxnative"},
             {"Eden Duo", "The companions' runtime", "Its notice", "https://github.com/igawa6/eden-duo"},

@@ -1,7 +1,7 @@
 package dev.peanuts;
 
 /**
- * What a key that reaches CompanionScreen's window does (GitHub issue #183). That window holds the built-in display's focus, so Android hands it Back from that
+ * What a key that reaches the built-in display's second window does (GitHub issue #183). That window holds the built-in display's focus, so Android hands it Back from that
  * display's navigation bar and, while this display is the top one (for a moment after its start; always on a phone without per-display focus), the
  * controller's keys and sticks. Back does what it does in the game (the in-game
  * panel); a controller's key goes to the game; anything else is the activity's own. Plain Java, so the rule is tested on the JVM (ScreenKeysJvmTest); the

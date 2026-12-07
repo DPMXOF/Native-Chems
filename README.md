@@ -1,206 +1,43 @@
-<h1 align="center">Peanuts Native</h1>
+<p align="center">
+  <img src="android/app/src/emunative/res/mipmap-xxxhdpi/ic_launcher.png" width="128" height="128" alt="Emu Native logo">
+</p>
+
+<h1 align="center">Emu Native</h1>
 
 <p align="center">
-  Nintendo Switch games running natively on Android dual-screen handhelds, with a live companion on the second screen.
+  Your Switch games, playing natively on Android.
 </p>
 
 <p align="center">
-  <img alt="status" src="https://img.shields.io/badge/release-0.1.11-brightgreen"> <!-- PEANUTS -->
+  <img alt="status" src="https://img.shields.io/badge/release-0.0.4-brightgreen"> <!-- PEANUTS -->
   <img alt="license" src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue">
   <img alt="platform" src="https://img.shields.io/badge/platform-Android%2013%2B-green">
 </p>
 
-<div align="center">
-  <a href="https://discord.gg/r6vBWKAqCK"><img src="https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a>&nbsp;<a href="https://ko-fi.com/igawa6"><img src="https://img.shields.io/badge/Support_me_on_Ko--fi-F16061?style=for-the-badge&logo=ko-fi&logoColor=white" alt="Ko-fi"></a>
-</div>
-
 > [!NOTE]
-> Peanuts Native is in development. The current release is on the [releases page](https://github.com/igawa6/peanuts-native/releases). It is not affiliated with Nintendo.
+> Emu Native is still in development. The current release is on the [releases page](https://github.com/Kenny-PR/Emu-Native/releases). It is not affiliated with Nintendo.
+>
+> Emu Native is a fork of [Peanuts Native](https://github.com/igawa6/peanuts-native) by igawa6.
 
 ## Contents <!-- PEANUTS -->
 
-[Supported games](#supported-games) | [Features](#features) | [What you need](#what-you-need) | [Getting started](#getting-started) | [Settings](#settings-worth-knowing) | [Companions](#companions) | [FAQ](#faq) | [Contributing](#contributing) | [Credits](#credits-and-license) <!-- PEANUTS -->
+[Features](#features) | [What you need](#what-you-need) | [Getting started](#getting-started) | [Settings](#settings-worth-knowing) | [FAQ](#faq) | [Contributing](#contributing) | [Credits](#credits-and-license) <!-- PEANUTS -->
 
 ## What it is
 
-Peanuts Native turns a dump of a Switch 1 game you own into an Android app on your phone. It is not an emulator. The
-game's own ARM64 code is rewritten to run directly on the phone's CPU, its graphics are replayed on Vulkan, and its
-shaders are translated on the device. Everything happens on the phone: you pick the game file, tap Build, and play.
+Emu Native brings the Switch games you already own to your Android phone. It doesn't emulate them — it rebuilds each
+game into a native app: your game's code is rewritten to run on your phone's processor, its graphics are replayed with
+Vulkan, and its shaders are translated right on your device. All with your own game files, keys and firmware. You pick
+a game, tap Build, and play — everything happens on your phone.
 
-On a dual-screen handheld such as the AYN Thor, the game plays on the top screen and the bottom screen shows a
-companion for that game: a map, your party, items or quests, read live from the running game and touchable. Companions
-use the same package format as [Eden Duo](https://github.com/igawa6/eden-duo), so every Eden Duo companion works here
-too.
-
-## Supported games
-
-<!-- PEANUTS begin: the Supported games table, written by peanuts/scripts/games_catalog.py from peanuts/games.tsv, peanuts/release-titles.txt and the profiles. Edit peanuts/games.tsv, not this table -->
-
-Peanuts Native 0.1.11 includes 153 games. The Companion column shows whether a game appears in the Eden Duo Companions catalog, and Brought by the community members who brought a game to Peanuts Native. Updates are shown as version numbers or numeric update IDs.
-
-| Game | Title ID | Game update | Companion | Brought by |
-|---|---|---|---|---|
-| 13 Sentinels: Aegis Rim | `01003FC01670C000` | 1.10 | No | <a href="https://github.com/intermission88"><img src="https://img.shields.io/badge/intermission88-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="intermission88"></a> |
-| Advance Wars 1+2: Re-Boot Camp | `0100300012F2A000` | 1.0.0 | No | <a href="https://github.com/intermission88"><img src="https://img.shields.io/badge/intermission88-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="intermission88"></a> |
-| AI: THE SOMNIUM FILES - nirvanA Initiative | `0100713016CCC000` | 1.0.2 | No |  |
-| Animal Crossing: New Horizons | `01006F8002326000` | 3.0.3 | Yes |  |
-| ASTLIBRA Revision | `0100F8D01A06E000` | 1.1.0 | No | <a href="https://github.com/ydorb-design"><img src="https://img.shields.io/badge/ydorb--design-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="ydorb-design"></a> |
-| Astral Chain | `01007300020FA000` | 1.0.1 | No |  |
-| BALL x PIT | `010086A022444000` | 1.293, 1.308 | No | <a href="https://github.com/rossmessing"><img src="https://img.shields.io/badge/rossmessing-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="rossmessing"></a> |
-| Batman: Arkham Knight | `0100ACD0163D0000` | 1.0.5 | No | <a href="https://github.com/tapionallanaire"><img src="https://img.shields.io/badge/tapionallanaire-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="tapionallanaire"></a> |
-| Battle Brothers | `0100C5000F294000` | 1.14.0 | No | <a href="https://github.com/marojiro"><img src="https://img.shields.io/badge/marojiro-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="marojiro"></a> |
-| Bayonetta | `010076F0049A2000` | 1.1 | No |  |
-| Bayonetta 2 | `01007960049A0000` | 1.2 | No |  |
-| Bayonetta 3 | `01004A4010FEA000` | 1.2.0 | No |  |
-| Bluey: The Videogame | `01008C2019598000` | 1.0.13 | No | <a href="https://github.com/Filip722"><img src="https://img.shields.io/badge/Filip722-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="Filip722"></a> |
-| Broforce | `010060A00B53C000` | 1.1.3167 | No | <a href="https://github.com/rossmessing"><img src="https://img.shields.io/badge/rossmessing-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="rossmessing"></a> |
-| Captain Toad: Treasure Tracker | `01009BF0072D4000` | 1.4.2 | No | <a href="https://github.com/intermission88"><img src="https://img.shields.io/badge/intermission88-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="intermission88"></a> |
-| Captain Tsubasa 2: World Fighters | `01009720213B0000` | 1.0.6 | No |  |
-| Captain Tsubasa: Rise of New Champions | `0100EAE010560000` | 1048576 | No |  |
-| Castlevania: Belmont's Curse | `0100BA4026E94000` | 1.1.0 | Yes |  |
-| Chained Echoes | `0100C510166F0000` | 1.41 | Yes |  |
-| Crash Bandicoot N. Sane Trilogy | `0100D1B006744000` | 1.0.0 | No | <a href="https://github.com/Sed-El"><img src="https://img.shields.io/badge/Sed--El-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="Sed-El"></a> |
-| Crash Team Racing Nitro-Fueled | `0100F9F00C696000` | 1.0.15 | Yes |  |
-| CRISIS CORE –FINAL FANTASY VII– REUNION | `01004BC0166CC000` | 1.0.0 | No | <a href="https://github.com/tapionallanaire"><img src="https://img.shields.io/badge/tapionallanaire-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="tapionallanaire"></a> |
-| Cult of the Lamb | `01002E7016C46000` | 1.5.28 | Yes | <a href="https://github.com/bryan-era24"><img src="https://img.shields.io/badge/bryan--era24-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="bryan-era24"></a> |
-| DAVE THE DIVER | `010097F018538000` | 1.0.6.1267 | Yes |  |
-| Dead Cells | `0100646009FBE000` | 1.25.0 | No | <a href="https://github.com/rossmessing"><img src="https://img.shields.io/badge/rossmessing-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="rossmessing"></a> |
-| DEAD OR ALIVE Xtreme 3 Scarlet | `01009CC00C97C000` | 1.0.6 | No | <a href="https://github.com/marojiro"><img src="https://img.shields.io/badge/marojiro-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="marojiro"></a> |
-| Demon Slayer -Kimetsu no Yaiba- The Hinokami Chronicles 2 | `0100AD80208A8000` | 1.80 | No |  |
-| Diablo III: Eternal Collection | `01001B300B9BE000` | 2.7.7.92380 | Yes |  |
-| Digimon Story Time Stranger | `010062E01FE0C000` | 1.2.2 | Yes | <a href="https://github.com/intermission88"><img src="https://img.shields.io/badge/intermission88-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="intermission88"></a> |
-| Dispatch | `01008BA02525A000` | 1.0.19657 | No | <a href="https://github.com/delusional-png"><img src="https://img.shields.io/badge/delusional--png-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="delusional-png"></a> |
-| Donkey Kong Country Returns HD | `01009D901BC56000` | 1.1.0 | No | <a href="https://github.com/aaron4567891-prog"><img src="https://img.shields.io/badge/aaron4567891--prog-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="aaron4567891-prog"></a> |
-| Double Dragon Revive | `01006AE02236C000` | 1.0.0, N1.10 | No | <a href="https://github.com/tapionallanaire"><img src="https://img.shields.io/badge/tapionallanaire-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="tapionallanaire"></a> |
-| DRAGON BALL FIGHTERZ | `0100A250097F0000` | 1.0.0 | No | <a href="https://github.com/dnyan007"><img src="https://img.shields.io/badge/dnyan007-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="dnyan007"></a> |
-| DRAGON BALL Z: KAKAROT + A NEW POWER AWAKENS SET | `010051C0134F8000` | 1.70 | No |  |
-| DRAGON BALL: Sparking! ZERO | `010035F022078000` | 1.0.0, 2.0.76 | No | <a href="https://github.com/dnyan007"><img src="https://img.shields.io/badge/dnyan007-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="dnyan007"></a> |
-| DRAGON QUEST III HD-2D Remake | `01003E601E324000` | 1.1.2 | Yes |  |
-| DRAGON QUEST VII Reimagined | `0100A9D01C446000` | 1.0.0, 1.1.0, 1.2.0 | No | <a href="https://github.com/tapionallanaire"><img src="https://img.shields.io/badge/tapionallanaire-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="tapionallanaire"></a> |
-| DRAGON QUEST XI S | `01006C300E9F0000` | 1.0.4 | No |  |
-| EA Sports FC 27 | `0100C49025D3E000` | 1.8d.6523, 1.8d.f570 | No | <a href="https://github.com/intermission88"><img src="https://img.shields.io/badge/intermission88-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="intermission88"></a> |
-| Europa | `0100C8E01DD16000` | 1.4.0 | No |  |
-| FANTASIAN Neo Dimension | `01001BB01E8E2000` | 1.0.0, 1.0.2 | No | <a href="https://github.com/tapionallanaire"><img src="https://img.shields.io/badge/tapionallanaire-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="tapionallanaire"></a> |
-| FANTASY LIFE i: The Girl Who Steals Time | `0100755017EE0000` | 1.5.0, 2.2.0 | No | <a href="https://github.com/tapionallanaire"><img src="https://img.shields.io/badge/tapionallanaire-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="tapionallanaire"></a> |
-| FINAL FANTASY (Pixel Remaster) | `01000EA014150000` | 1.2.0 | No | <a href="https://github.com/shamonj03"><img src="https://img.shields.io/badge/shamonj03-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="shamonj03"></a> |
-| FINAL FANTASY RESONANCE | `0100606026F12000` | 1.0.1 | Yes |  |
-| FINAL FANTASY RESONANCE (Asian release) | `0100B8A026F14000` | 1.0.1 | No | <a href="https://github.com/joonhyuk"><img src="https://img.shields.io/badge/joonhyuk-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="joonhyuk"></a> |
-| FINAL FANTASY XII THE ZODIAC AGE | `0100EB100AB42000` | 1.1.0 | No | <a href="https://github.com/shamonj03"><img src="https://img.shields.io/badge/shamonj03-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="shamonj03"></a> |
-| Fire Emblem Engage | `0100A6301214E000` | 2.0.0 | Yes |  |
-| Fire Emblem: Three Houses | `010055D009F78000` | 1.2.0 | Yes |  |
-| GrimGrimoire OnceMore | `0100189018E56000` | 1.0.0 | No | <a href="https://github.com/ydorb-design"><img src="https://img.shields.io/badge/ydorb--design-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="ydorb-design"></a> |
-| Hades | `0100535012974000` | 1.0.38233 | No |  |
-| Hades II | `0100A00019DE0000` | 0.0.126424, 1.0.141667 | No |  |
-| Hogwarts Legacy | `0100F7E00C70E000` | 1.0.5 | No | <a href="https://github.com/tapionallanaire"><img src="https://img.shields.io/badge/tapionallanaire-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="tapionallanaire"></a> |
-| Hollow Knight | `0100633007D48000` | 1.5.12620 | No | <a href="https://github.com/rossmessing"><img src="https://img.shields.io/badge/rossmessing-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="rossmessing"></a> |
-| Hollow Knight: Silksong | `010013C00E930000` | 1.0.30000 | No | <a href="https://github.com/rossmessing"><img src="https://img.shields.io/badge/rossmessing-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="rossmessing"></a> |
-| Hyrule Warriors: Age of Calamity | `01002B00111A2000` | 1.3.0 | No |  |
-| K-Pop Rising - Dream to Shine | `0100C9302832C000` | 1.0.6962 | No | <a href="https://github.com/Filip722"><img src="https://img.shields.io/badge/Filip722-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="Filip722"></a> |
-| Kirby and the Forgotten Land | `01004D300C5AE000` | 1.1.0 | No | <a href="https://github.com/intermission88"><img src="https://img.shields.io/badge/intermission88-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="intermission88"></a> |
-| Kirby Star Allies | `01007E3006DDA000` | 4.0.0a | No | <a href="https://github.com/intermission88"><img src="https://img.shields.io/badge/intermission88-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="intermission88"></a> |
-| Kirby's Return to Dream Land Deluxe | `01006B601380E000` | 1.0.0 | Yes | <a href="https://github.com/intermission88"><img src="https://img.shields.io/badge/intermission88-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="intermission88"></a> |
-| LEGO 2K Drive | `0100739018020000` | 1.17 | No | <a href="https://github.com/intermission88"><img src="https://img.shields.io/badge/intermission88-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="intermission88"></a> |
-| LEGO CITY UNDERCOVER | `010085500130A000` | 1.0.3 | No | <a href="https://github.com/intermission88"><img src="https://img.shields.io/badge/intermission88-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="intermission88"></a> |
-| LEGO MARVEL Super Heroes | `01006F600FFC8000` | 1.0.1 | No | <a href="https://github.com/intermission88"><img src="https://img.shields.io/badge/intermission88-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="intermission88"></a> |
-| Luigi's Mansion 3 | `0100DCA0064A6000` | 1.4.0 | No |  |
-| Mario & Luigi: Brothership | `01006D0017F7A000` | 1.0.1 | Yes | <a href="https://github.com/aaron4567891-prog"><img src="https://img.shields.io/badge/aaron4567891--prog-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="aaron4567891-prog"></a> |
-| Mario Kart 8 Deluxe | `0100152000022000` | 4.0.0, 4.0.1 | Yes | <a href="https://github.com/intermission88"><img src="https://img.shields.io/badge/intermission88-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="intermission88"></a> |
-| Master Detective Archives: RAIN CODE | `0100149019460000` | 1.4.0 | No |  |
-| Mega Man 11 | `0100B0C0086B0000` | 1.0.1 | No |  |
-| Mega Man Star Force Legacy Collection | `0100C99024EDE000` | 1.0.1 | No | <a href="https://github.com/ddagent"><img src="https://img.shields.io/badge/ddagent-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="ddagent"></a> |
-| Metroid Dread | `010093801237C000` | 2.1.0 | Yes |  |
-| Metroid Prime Remastered | `010012101468C000` | 1.0.0 | Yes | <a href="https://github.com/raptaml"><img src="https://img.shields.io/badge/raptaml-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="raptaml"></a> |
-| Mighty Morphin Power Rangers: Rita's Rewind | `0100CAC01C2E4000` | 1.0.7 | No | <a href="https://github.com/Filip722"><img src="https://img.shields.io/badge/Filip722-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="Filip722"></a> |
-| Mina the Hollower | `0100DCD01F306000` | 1.0.0 | No |  |
-| Minecraft Dungeons II | `0100A7C01B792000` | 1.1.3.0 | No | <a href="https://github.com/intermission88"><img src="https://img.shields.io/badge/intermission88-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="intermission88"></a> |
-| Monster Sanctuary | `0100A0F00DA68000` | 2.1.0 | Yes |  |
-| MotoGP 25 | `01006C7021024000` | 1.0.4 | No | <a href="https://github.com/ridhanwara"><img src="https://img.shields.io/badge/ridhanwara-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="ridhanwara"></a> |
-| My Time at Sandrock | `0100B63016916000` | 1.4.2.0 | Yes |  |
-| NARUTO X BORUTO Ultimate Ninja STORM CONNECTIONS | `01005A20190A6000` | 1.70 | No | <a href="https://github.com/tapionallanaire"><img src="https://img.shields.io/badge/tapionallanaire-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="tapionallanaire"></a> |
-| NARUTO X BORUTO Ultimate Ninja STORM CONNECTIONS (US release) | `0100D2D0190A4000` | 1.70 | No | <a href="https://github.com/tapionallanaire"><img src="https://img.shields.io/badge/tapionallanaire-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="tapionallanaire"></a> |
-| New Pokémon Snap | `0100F4300BF2C000` | v0 | No | <a href="https://github.com/ssv0225"><img src="https://img.shields.io/badge/ssv0225-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="ssv0225"></a> |
-| NieR:Automata The End of YoRHa Edition (Asian release) | `0100B8E016F76000` | 1.0.3 | No |  |
-| No More Heroes 3 | `01007C600EB42000` | 1.1.1 | No |  |
-| OCTOPATH TRAVELER | `010057D006492000` | 1.0.5 | No | <a href="https://github.com/Alliance-Sky"><img src="https://img.shields.io/badge/Alliance--Sky-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="Alliance-Sky"></a> |
-| OCTOPATH TRAVELER 0 | `01005270232F2000` | 1.0.5 | Yes |  |
-| OCTOPATH TRAVELER II | `0100A3501946E000` | 1.1.1 | No | <a href="https://github.com/zelkibuilds"><img src="https://img.shields.io/badge/zelkibuilds-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="zelkibuilds"></a> |
-| Ōkami HD | `0100276009872000` | 1.0.0 | No | <a href="https://github.com/darth0n3"><img src="https://img.shields.io/badge/darth0n3-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="darth0n3"></a> |
-| One Piece Odyssey Deluxe Edition | `0100D9601A994000` | 1.0.0 | No |  |
-| One Piece: Pirate Warriors 4 | `01008FE00E2F6000` | 1.0.0, 1.8.7 | No |  |
-| Ori and the Will of the Wisps | `01008DD013200000` | 1.2.1 | No |  |
-| Paper Mario: The Thousand-Year Door | `0100ECD018EBE000` | 1.0.1 | No | <a href="https://github.com/Filip722"><img src="https://img.shields.io/badge/Filip722-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="Filip722"></a> |
-| Pepper Grinder | `0100B98019068000` | 1.0.4 | No | <a href="https://github.com/rossmessing"><img src="https://img.shields.io/badge/rossmessing-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="rossmessing"></a> |
-| Persona 5 Royal | `01005CA01580E000` | 1.0.2 | Yes |  |
-| PICROSS S | `0100BA0003EEA000` | 1.6.2 | No | <a href="https://github.com/zeedif"><img src="https://img.shields.io/badge/zeedif-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="zeedif"></a> |
-| PICROSS S GENESIS & Master System edition | `010089701567A000` | 1.1.0 | No | <a href="https://github.com/zeedif"><img src="https://img.shields.io/badge/zeedif-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="zeedif"></a> |
-| PICROSS S2 | `0100C9600A88E000` | 1.5.3 | No | <a href="https://github.com/zeedif"><img src="https://img.shields.io/badge/zeedif-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="zeedif"></a> |
-| PICROSS S3 | `010079200D330000` | 1.5.3 | No | <a href="https://github.com/zeedif"><img src="https://img.shields.io/badge/zeedif-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="zeedif"></a> |
-| PICROSS S4 | `0100C250115DC000` | 1.4.2 | No | <a href="https://github.com/zeedif"><img src="https://img.shields.io/badge/zeedif-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="zeedif"></a> |
-| PICROSS S5 | `0100AC30133EC000` | 1.3.2 | No | <a href="https://github.com/zeedif"><img src="https://img.shields.io/badge/zeedif-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="zeedif"></a> |
-| PICROSS S6 | `010025901432A000` | 1.3.0 | No | <a href="https://github.com/zeedif"><img src="https://img.shields.io/badge/zeedif-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="zeedif"></a> |
-| PICROSS S7 | `01009B2016104000` | 1.2.0 | No | <a href="https://github.com/zeedif"><img src="https://img.shields.io/badge/zeedif-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="zeedif"></a> |
-| PICROSS S8 | `01002CE017D26000` | 1.0.0 | No | <a href="https://github.com/zeedif"><img src="https://img.shields.io/badge/zeedif-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="zeedif"></a> |
-| PICROSS S9 | `010021A0197BA000` | 1.0.0 | No | <a href="https://github.com/zeedif"><img src="https://img.shields.io/badge/zeedif-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="zeedif"></a> |
-| Pokémon Brilliant Diamond | `0100000011D90000` | 1.3.0 | Yes |  |
-| Pokémon Legends: Arceus | `01001F5010DFA000` | 1.1.1 | Yes |  |
-| Pokémon Legends: Z-A | `0100F43008C44000` | 2.0.2 | Yes |  |
-| Pokémon Mystery Dungeon: Rescue Team DX | `01003D200BAA2000` | 1.0.0 | Yes | <a href="https://github.com/shamonj03"><img src="https://img.shields.io/badge/shamonj03-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="shamonj03"></a> |
-| Pokémon Scarlet | `0100A3D008C5C000` | 4.0.0 | No |  |
-| Pokémon Shield | `01008DB008C2C000` | 1.3.2 | Yes |  |
-| Pokémon Shining Pearl | `010018E011D92000` | 1.3.0 | Yes |  |
-| Pokémon Sword | `0100ABF008968000` | 1.3.2 | Yes |  |
-| Pokémon Violet | `01008F6008C5E000` | 4.0.0 | No |  |
-| Pokémon: Let's Go, Eevee! | `0100187003A36000` | 1.0.2 | No | <a href="https://github.com/fireworksordie"><img src="https://img.shields.io/badge/fireworksordie-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="fireworksordie"></a> |
-| Pokémon: Let's Go, Pikachu! | `010003F003A34000` | 1.0.2 | No | <a href="https://github.com/fireworksordie"><img src="https://img.shields.io/badge/fireworksordie-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="fireworksordie"></a> |
-| Resident Evil 4 | `010099A00BC1E000` | 131072 | Yes |  |
-| Resident Evil 6 | `01002A000CD48000` | 2.0.0 | No | <a href="https://github.com/aldotms89"><img src="https://img.shields.io/badge/aldotms89-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="aldotms89"></a> |
-| Sea of Stars | `01008C0016544000` | 1.0.45861, 2.0.59001, 3.0.60151 | No | <a href="https://github.com/Alliance-Sky"><img src="https://img.shields.io/badge/Alliance--Sky-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="Alliance-Sky"></a> |
-| SHIN MEGAMI TENSEI V: Vengeance | `010069C01AB82000` | 1.0.3 | No |  |
-| SPY×ANYA: Operation Memories | `010089B01AB44000` | 1.0.1 | No | <a href="https://github.com/nomnomab"><img src="https://img.shields.io/badge/nomnomab-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="nomnomab"></a> |
-| Star Ocean The Second Story R | `010065301A2E0000` | 1.1.0 | Yes |  |
-| STEINS;GATE RE:BOOT | `01008BC024FDE000` | 1.0.3, 1.0.4 | No | <a href="https://github.com/skyhong2002"><img src="https://img.shields.io/badge/skyhong2002-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="skyhong2002"></a> |
-| STORY OF SEASONS: Grand Bazaar | `0100DAE01E4C8000` | v655360 | No | <a href="https://github.com/intermission88"><img src="https://img.shields.io/badge/intermission88-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="intermission88"></a> |
-| Stray | `010075101EF84000` | 1.0.0 | No | <a href="https://github.com/dnyan007"><img src="https://img.shields.io/badge/dnyan007-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="dnyan007"></a> |
-| Super Mario 3D World + Bowser's Fury | `010028600EBDA000` | 1.2.2 | No | <a href="https://github.com/intermission88"><img src="https://img.shields.io/badge/intermission88-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="intermission88"></a> |
-| Super Mario Bros. Wonder | `010015100B514000` | 1.2.1 | Yes |  |
-| Super Mario Odyssey | `0100000000010000` | 1.4.1 | Yes |  |
-| Super Mario RPG | `0100BC0018138000` | 1.0.1 | No | <a href="https://github.com/intermission88"><img src="https://img.shields.io/badge/intermission88-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="intermission88"></a> |
-| Super Smash Bros. Ultimate | `01006A800016E000` | 13.0.5 | No | <a href="https://github.com/bryan-era24"><img src="https://img.shields.io/badge/bryan--era24-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="bryan-era24"></a> |
-| Tetris Effect: Connected | `0100DE501433A000` | 2.0.2.2 | No | <a href="https://github.com/intermission88"><img src="https://img.shields.io/badge/intermission88-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="intermission88"></a> |
-| The Binding of Isaac: Afterbirth+ | `010021C000B6A000` | 1.7.9b | Yes |  |
-| THE HOUSE OF THE DEAD 2: Remake | `01007A3024D10000` | 1.0.0, 1.0.2 | No | <a href="https://github.com/Sed-El"><img src="https://img.shields.io/badge/Sed--El-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="Sed-El"></a> |
-| THE HOUSE OF THE DEAD: Remake | `010088401495E000` | 1.0.0, 1.1.0 | No | <a href="https://github.com/Sed-El"><img src="https://img.shields.io/badge/Sed--El-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="Sed-El"></a> |
-| The Hundred Line -Last Defense Academy- | `010093C0215B4000` | 1.2.1 | No | <a href="https://github.com/buinghia98"><img src="https://img.shields.io/badge/buinghia98-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="buinghia98"></a> |
-| The Legend of Heroes: Trails through Daybreak II | `0100F6701FED4000` | 1.0.0 | No | <a href="https://github.com/tapionallanaire"><img src="https://img.shields.io/badge/tapionallanaire-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="tapionallanaire"></a> |
-| The Legend of Zelda: Breath of the Wild | `01007EF00011E000` | 1.6.0, 1.9.0 | Yes |  |
-| The Legend of Zelda: Echoes of Wisdom | `01008CF01BAAC000` | 1.1.0 | Yes |  |
-| The Legend of Zelda: Link's Awakening | `01006BB00C6F0000` | 1.1.0 | Yes |  |
-| The Legend of Zelda: Skyward Sword HD | `01002DA013484000` | 1.0.1 | Yes |  |
-| The Legend of Zelda: Tears of the Kingdom | `0100F2C0115B6000` | 1.4.3 | Yes |  |
-| The Witcher 3: Wild Hunt — Complete Edition | `01003D100E9C6000` | 4.04b | No |  |
-| Tiebreak: Official Game of the ATP and WTA | `010008301AA96000` | 1.5.0 | No |  |
-| Tomodachi Life: Living the Dream | `010051F0207B2000` | 1.0.4 | No | <a href="https://github.com/intermission88"><img src="https://img.shields.io/badge/intermission88-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="intermission88"></a><br><a href="https://github.com/davdxpx"><img src="https://img.shields.io/badge/davdxpx-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="davdxpx"></a> |
-| Trails in the Sky 1st Chapter | `01002C9022770000` | 1.0.7, 1.0.8 | No | <a href="https://github.com/tapionallanaire"><img src="https://img.shields.io/badge/tapionallanaire-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="tapionallanaire"></a> |
-| Trails in the Sky 2nd Chapter | `01007A2027548000` | 1.0.3 | No | <a href="https://github.com/tapionallanaire"><img src="https://img.shields.io/badge/tapionallanaire-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="tapionallanaire"></a> |
-| TRIANGLE STRATEGY | `0100CC80140F8000` | 1.1.1 | No | <a href="https://github.com/zelkibuilds"><img src="https://img.shields.io/badge/zelkibuilds-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="zelkibuilds"></a> |
-| Unicorn Overlord | `010069401ADB8000` | 1.05 | No |  |
-| Untitled Goose Game | `010082400BCC6000` | 458752 | No | <a href="https://github.com/Alliance-Sky"><img src="https://img.shields.io/badge/Alliance--Sky-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="Alliance-Sky"></a> |
-| Viewfinder | `0100F9D023176000` | 1.0.0 | No | <a href="https://github.com/dnyan007"><img src="https://img.shields.io/badge/dnyan007-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="dnyan007"></a> |
-| WarioWare: Get It Together! | `0100563010E0C000` | 1.0.0 | No | <a href="https://github.com/intermission88"><img src="https://img.shields.io/badge/intermission88-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="intermission88"></a> |
-| Xenoblade Chronicles 2 | `0100E95004038000` | 2.1.0 | No | <a href="https://github.com/tapionallanaire"><img src="https://img.shields.io/badge/tapionallanaire-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="tapionallanaire"></a> |
-| Xenoblade Chronicles 3 | `010074F013262000` | 2.2.1 | Yes | <a href="https://github.com/tapionallanaire"><img src="https://img.shields.io/badge/tapionallanaire-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="tapionallanaire"></a> |
-| Xenoblade Chronicles X: Definitive Edition | `0100453019AA8000` | 1.0.2 | Yes |  |
-| Xenoblade Chronicles: Definitive Edition | `0100FF500E34A000` | 1.1.2 | No | <a href="https://github.com/tapionallanaire"><img src="https://img.shields.io/badge/tapionallanaire-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="tapionallanaire"></a> |
-| Yoru, Tomosu | `0100C2901153C000` | Base game (v0) | Yes |  |
-| Yoshi's Crafted World | `01006000040C2000` | 1.0.1 | No | <a href="https://github.com/999sian"><img src="https://img.shields.io/badge/999sian-181717?style=flat-square&logo=github&logoColor=white" style="vertical-align: middle;" alt="999sian"></a> |
-
-<!-- PEANUTS end: the Supported games table -->
+What we focus on is simple: more of your games working, and working well. The app's library shows every game that's
+supported — if you see it there, you can build it and play it.
 
 0.1.11 was checked on an AYN Thor (Adreno 740): the update kept every built game and setting and opened straight on Home. Tomodachi Life: Living the Dream was built on the phone, stopped, stayed stopped through a restart of the app, and then finished, and the build kit download, Build all and Free up space did what they say. <!-- PEANUTS: what this release was checked on -->
 
 ## Features <!-- PEANUTS -->
 
-What Peanuts Native has beyond running a game, and who made it. Everyone's work is under [Credits](#credits-and-license). <!-- PEANUTS: the features table -->
+What Emu Native has beyond running a game, and who made it. Everyone's work is under [Credits](#credits-and-license). <!-- PEANUTS: the features table -->
 
 <details> <!-- PEANUTS: folded -->
 <summary><b>All features and who made them</b></summary>
@@ -272,8 +109,7 @@ What Peanuts Native has beyond running a game, and who made it. Everyone's work 
 
 ## What you need
 
-- A dual-screen Android handheld. Peanuts Native is developed and tested on the AYN Thor. On a single-screen phone the
-  game still runs, without the companion.
+- An Android phone or handheld.
 - Android 13 or later, a Snapdragon GPU with Vulkan 1.3, and 12 GB of RAM or more. A Turnip Vulkan driver is
   recommended; the app can download one.
 - Android 12 (experimental): the app installs and opens, and the library, settings, imports and saves work, but games
@@ -284,7 +120,7 @@ What Peanuts Native has beyond running a game, and who made it. Everyone's work 
 
 ## Your keys and games
 
-Peanuts Native only runs games you dumped from your own console, with keys from that console. It contains no Nintendo
+Emu Native only runs games you dumped from your own console, with keys from that console. It contains no Nintendo
 code, firmware or keys, never downloads any, and does not link to places that offer them. Nobody from this project
 will ever ask you for money, keys or game files.
 
@@ -294,11 +130,11 @@ will ever ask you for money, keys or game files.
 2. On the first screen, add your **Keys** (`prod.keys`), pick your **Game folder**, and add your **Firmware**. Both
    keys and firmware are needed before the first build. A build folder is optional (Settings, Library, **Build
    folder**): pick one, on the phone or the microSD card, to keep every build there, organized by title ID.
-3. Open a game from the library and tap **Build**. The app imports the game, rewrites its code, translates its
-   shaders and installs its companion. Most games take 5 to 40 minutes on the Thor.
-4. Tap the game to play. The companion starts on the bottom screen.
+3. Open a game from the library and tap **Build**. The app imports the game, rewrites its code and translates its
+   shaders. Most games take 5 to 40 minutes on the Thor.
+4. Tap the game to play.
 
-Hold a game's cover to open its own page: picture and speed settings, mods, the companion, saves and storage.
+Hold a game's cover to open its own page: picture and speed settings, mods, saves and storage.
 After an app update, rebuilding every game is strongly recommended: hold the cover, open **Storage**, tap
 **Build again**, then **Rebuild**.
 
@@ -315,32 +151,17 @@ After an app update, rebuilding every game is strongly recommended: hold the cov
 A game can also be built on a computer and pushed to the device: see [BUILDER.md](peanuts/docs/BUILDER.md). The builder is tested
 on macOS and Linux. <!-- PEANUTS: builder paragraph trimmed -->
 
-## Companions
-
-Open Settings, then Screens, then Dual-screen companions, to see every companion and every release of it. You can install, update, remove or
-roll back to an earlier release, and each download is checked against its published checksum before it is used.
-Without the internet, **Install from file** there takes a companion's `.dsmod.zip` from the device, with the same checks. A
-game without a companion shows its live stats on the bottom screen, or its cover, or leaves the screen to Android
-(Settings, Screens, **Games without a companion**). Companion screens give haptic feedback when you
-tap them.
-
-The companions themselves are published in
-[eden-duo-companions](https://github.com/igawa6/eden-duo-companions), with screenshots and what each one shows.
-
 ## FAQ
 
 **Is this piracy?** No. It runs only a dump of a game you own, made from your own console, and ships no game code,
 firmware or keys.
 
-**My game update is different from the table. Will it work?** The game's page tells you. Some games support more than
+**My game update is different from the one the app lists. Will it work?** The game's page tells you. Some games support more than
 one update; others need the exact one listed. For an unsupported update the app asks before building, and the result
 may not start.
 
 **Can I share my built game or its shaders?** No. Both are made from your own game's files. Share nothing derived
 from a game, and point other players to their own dump instead.
-
-**Does the companion slow the game down?** Very little. The games above hold their frame rate with the companion
-running.
 
 More questions and troubleshooting: [FAQ.md](peanuts/docs/FAQ.md).
 
@@ -351,7 +172,8 @@ See [CONTRIBUTING.md](peanuts/docs/CONTRIBUTING.md) for adding a game, fixing a 
 
 ## Credits and license
 
-Peanuts Native is a fork of [Banana Native](https://git.eden-emu.dev/moceure/BananaNative) by moceure, built on
+Emu Native is a fork of [Peanuts Native](https://github.com/igawa6/peanuts-native) by igawa6, built on
+[Banana Native](https://git.eden-emu.dev/moceure/BananaNative) by moceure and
 [nxnative](https://github.com/seedds/nxnative) by seedds (MIT). The companion runtime and package format come from
 [Eden Duo](https://github.com/igawa6/eden-duo).
 
@@ -362,13 +184,13 @@ Horizons' 60 fps choice uses [ACNH 60 FPS + SpeedFix](https://github.com/tmouh/a
 
 ### Contributors <!-- PEANUTS -->
 
-Everyone who brought code, games and tools to Peanuts Native, with what they made. The pull requests are named for the larger contributions. Thank you all. <!-- PEANUTS: the credits by person -->
+Everyone who brought code, games and tools to Emu Native, with what they made. The pull requests are named for the larger contributions. Thank you all. <!-- PEANUTS: the credits by person -->
 
 <!-- PEANUTS begin: the contributors, written by peanuts/scripts/credits.py from peanuts/contributors.tsv. Edit that file, not this part -->
 
 #### [intermission88](https://github.com/intermission88)
 
-- **Brought to Peanuts Native:** 13 Sentinels: Aegis Rim, Advance Wars 1+2: Re-Boot Camp, Captain Toad: Treasure Tracker, Digimon Story Time Stranger, EA Sports FC 27, Kirby and the Forgotten Land, Kirby Star Allies, Kirby's Return to Dream Land Deluxe, LEGO 2K Drive, LEGO CITY UNDERCOVER, LEGO MARVEL Super Heroes, Mario Kart 8 Deluxe, Minecraft Dungeons II, STORY OF SEASONS: Grand Bazaar, Super Mario 3D World + Bowser's Fury, Super Mario RPG, Tetris Effect: Connected, Tomodachi Life: Living the Dream, WarioWare: Get It Together!
+- **Brought to Emu Native:** 13 Sentinels: Aegis Rim, Advance Wars 1+2: Re-Boot Camp, Captain Toad: Treasure Tracker, Digimon Story Time Stranger, EA Sports FC 27, Kirby and the Forgotten Land, Kirby Star Allies, Kirby's Return to Dream Land Deluxe, LEGO 2K Drive, LEGO CITY UNDERCOVER, LEGO MARVEL Super Heroes, Mario Kart 8 Deluxe, Minecraft Dungeons II, STORY OF SEASONS: Grand Bazaar, Super Mario 3D World + Bowser's Fury, Super Mario RPG, Tetris Effect: Connected, Tomodachi Life: Living the Dream, WarioWare: Get It Together!
 - **The builder for PC, Mac and Linux:** With packs on every thread on Windows, and Oodle and Unreal shaders on macOS and Apple Silicon. (#13, #70, #72, #328, #481, #889)
 - **Stats on the bottom screen:** Play time, the stats page, its console mode and frame rate cap, and its new look. (#282, #289, #523, #955 to #957, #1410)
 - **The overlay's pill:** And an overlay that hides while the stats page shows, the in-game menu's look, and its settings on one row each. (#516, #538, #1201, #1419)
@@ -384,7 +206,7 @@ Everyone who brought code, games and tools to Peanuts Native, with what they mad
 
 #### [davdxpx](https://github.com/davdxpx)
 
-- **Brought to Peanuts Native:** Tomodachi Life: Living the Dream
+- **Brought to Emu Native:** Tomodachi Life: Living the Dream
 - **Peanuts Local:** Local wireless play on the same Wi-Fi: the co-op module, the host's side, player IDs, rooms to host and join, the Players tab with Remove, and the guide. Big packets go over the room's own link, and every player runs on the host's clock, so phones with different screens stay in step. (#1221 to #1226, #1483, #1505)
 - **CTGP Deluxe in Mario Kart 8 Deluxe:** Converts the original download on the device: all 64 tracks, 16 extra cups beside the game's own, title screen, speedometer, second music, song titles, records and trophies of their own. Add again and a picked atmosphere folder never make a second copy. (#1135, #1256, #1489, #1493)
 - **amiibo:** A stand of the host's own with no keys, the amiibo area of a game's page with import, and the card, tab and show while a game looks for one. (#711 to #713, #1329)
@@ -443,7 +265,7 @@ Everyone who brought code, games and tools to Peanuts Native, with what they mad
 
 #### [tapionallanaire](https://github.com/tapionallanaire)
 
-- **Brought to Peanuts Native:** Batman: Arkham Knight, CRISIS CORE –FINAL FANTASY VII– REUNION, Double Dragon Revive, DRAGON QUEST VII Reimagined, FANTASIAN Neo Dimension, FANTASY LIFE i: The Girl Who Steals Time, Hogwarts Legacy, NARUTO X BORUTO Ultimate Ninja STORM CONNECTIONS, NARUTO X BORUTO Ultimate Ninja STORM CONNECTIONS (US release), The Legend of Heroes: Trails through Daybreak II, Trails in the Sky 1st Chapter, Trails in the Sky 2nd Chapter, Xenoblade Chronicles 2, Xenoblade Chronicles 3, Xenoblade Chronicles: Definitive Edition
+- **Brought to Emu Native:** Batman: Arkham Knight, CRISIS CORE –FINAL FANTASY VII– REUNION, Double Dragon Revive, DRAGON QUEST VII Reimagined, FANTASIAN Neo Dimension, FANTASY LIFE i: The Girl Who Steals Time, Hogwarts Legacy, NARUTO X BORUTO Ultimate Ninja STORM CONNECTIONS, NARUTO X BORUTO Ultimate Ninja STORM CONNECTIONS (US release), The Legend of Heroes: Trails through Daybreak II, Trails in the Sky 1st Chapter, Trails in the Sky 2nd Chapter, Xenoblade Chronicles 2, Xenoblade Chronicles 3, Xenoblade Chronicles: Definitive Edition
 - **Load NSP and XCI directly:** Uncompressed files build and play in place, without a second copy. (#1183)
 - **Guest Vulkan:** The presentation path for games that bring their own Vulkan renderer. (#996)
 - **EGL and OpenGL ES:** Forwarded on Android and shared with NVN, for STORM CONNECTIONS. (#843, #844, #847, #850, #853)
@@ -482,7 +304,7 @@ Everyone who brought code, games and tools to Peanuts Native, with what they mad
 
 [github.com/dnyan007](https://github.com/dnyan007)
 
-- **Brought to Peanuts Native:** DRAGON BALL FIGHTERZ, DRAGON BALL: Sparking! ZERO, Stray, Viewfinder
+- **Brought to Emu Native:** DRAGON BALL FIGHTERZ, DRAGON BALL: Sparking! ZERO, Stray, Viewfinder
 - **Games:** DRAGON BALL: Sparking! ZERO's start and 60 fps, and Stray and Viewfinder at 60 fps. (#167, #168, #290, #379, #426)
 - **Graphics:** GPU-written terrain in block-compressed textures. (#302)
 
@@ -493,7 +315,7 @@ Everyone who brought code, games and tools to Peanuts Native, with what they mad
 
 [github.com/skyhong2002](https://github.com/skyhong2002)
 
-- **Brought to Peanuts Native:** STEINS;GATE RE:BOOT
+- **Brought to Emu Native:** STEINS;GATE RE:BOOT
 - **App:** Standalone .nup updates in the library, and Prepare surviving a missed status read. (#181, #185)
 
 </details>
@@ -503,7 +325,7 @@ Everyone who brought code, games and tools to Peanuts Native, with what they mad
 
 [github.com/ssv0225](https://github.com/ssv0225)
 
-- **Brought to Peanuts Native:** New Pokémon Snap
+- **Brought to Emu Native:** New Pokémon Snap
 - **Tools:** DRPF archives, and the shader tools on Linux. (#307 to #310)
 
 </details>
@@ -513,7 +335,7 @@ Everyone who brought code, games and tools to Peanuts Native, with what they mad
 
 [github.com/999sian](https://github.com/999sian)
 
-- **Brought to Peanuts Native:** Yoshi's Crafted World
+- **Brought to Emu Native:** Yoshi's Crafted World
 - **Graphics:** Samplers by the view's format, streamed mip levels and buffer-texture classes (Yoshi's Crafted World). (#140)
 
 </details>
@@ -534,7 +356,7 @@ Everyone who brought code, games and tools to Peanuts Native, with what they mad
 
 [github.com/shamonj03](https://github.com/shamonj03)
 
-- **Brought to Peanuts Native:** FINAL FANTASY (Pixel Remaster), FINAL FANTASY XII THE ZODIAC AGE, Pokémon Mystery Dungeon: Rescue Team DX
+- **Brought to Emu Native:** FINAL FANTASY (Pixel Remaster), FINAL FANTASY XII THE ZODIAC AGE, Pokémon Mystery Dungeon: Rescue Team DX
 - **Graphics:** Textures filled before their first use, dual-source outputs, handles split over two words, and FINAL FANTASY XII's sharp picture. (#419, #420, #950, #951)
 - **Tools:** Virtuos archives and programs embedded in a game's code. (#417, #418)
 
@@ -545,7 +367,7 @@ Everyone who brought code, games and tools to Peanuts Native, with what they mad
 
 [github.com/fireworksordie](https://github.com/fireworksordie)
 
-- **Brought to Peanuts Native:** Pokémon: Let's Go, Eevee!, Pokémon: Let's Go, Pikachu!
+- **Brought to Emu Native:** Pokémon: Let's Go, Eevee!, Pokémon: Let's Go, Pikachu!
 - **Graphics:** Depth and stencil state set again in each render pass on Qualcomm's driver. (#252)
 
 </details>
@@ -555,7 +377,7 @@ Everyone who brought code, games and tools to Peanuts Native, with what they mad
 
 [github.com/nomnomab](https://github.com/nomnomab)
 
-- **Brought to Peanuts Native:** SPY×ANYA: Operation Memories
+- **Brought to Emu Native:** SPY×ANYA: Operation Memories
 
 </details>
 
@@ -595,7 +417,7 @@ Everyone who brought code, games and tools to Peanuts Native, with what they mad
 
 [github.com/zelkibuilds](https://github.com/zelkibuilds)
 
-- **Brought to Peanuts Native:** OCTOPATH TRAVELER II, TRIANGLE STRATEGY
+- **Brought to Emu Native:** OCTOPATH TRAVELER II, TRIANGLE STRATEGY
 - **Tools:** The importer and large .nup files on macOS. (#549, #1053)
 - **Speed:** A game's own default frame rate at its start. (#1052)
 
@@ -615,7 +437,7 @@ Everyone who brought code, games and tools to Peanuts Native, with what they mad
 
 [github.com/Alliance-Sky](https://github.com/Alliance-Sky)
 
-- **Brought to Peanuts Native:** OCTOPATH TRAVELER, Sea of Stars, Untitled Goose Game
+- **Brought to Emu Native:** OCTOPATH TRAVELER, Sea of Stars, Untitled Goose Game
 - **Graphics:** Dynamic state and push descriptors on Qualcomm's driver before 512.800, and background pipelines as a recommended setting. (#767, #907, #981)
 - **Speed:** Frame rates up to 120 fps in Sea of Stars and up to 60 in OCTOPATH TRAVELER, memory given back without stalls, and the memory saving mode only where it is needed. (#886, #937, #1194, #1239)
 - **Games:** Persona 4 Golden's Android results.
@@ -627,7 +449,7 @@ Everyone who brought code, games and tools to Peanuts Native, with what they mad
 
 [github.com/buinghia98](https://github.com/buinghia98)
 
-- **Brought to Peanuts Native:** The Hundred Line -Last Defense Academy-
+- **Brought to Emu Native:** The Hundred Line -Last Defense Academy-
 - **App:** Restart options as one choice, the log panel after the first frame, and caps without a variant. (#859)
 - **Tools:** MVGL archives with 24-byte entries. (#751)
 
@@ -638,7 +460,7 @@ Everyone who brought code, games and tools to Peanuts Native, with what they mad
 
 [github.com/bryan-era24](https://github.com/bryan-era24)
 
-- **Brought to Peanuts Native:** Cult of the Lamb, Super Smash Bros. Ultimate
+- **Brought to Emu Native:** Cult of the Lamb, Super Smash Bros. Ultimate
 - **Games:** Hyrule Warriors: Age of Calamity at 60 fps: the menu's GPU hang, cutscenes in step with their voices, and the interface's speed. (#878, #936, #964)
 
 </details>
@@ -648,7 +470,7 @@ Everyone who brought code, games and tools to Peanuts Native, with what they mad
 
 [github.com/marojiro](https://github.com/marojiro)
 
-- **Brought to Peanuts Native:** Battle Brothers, DEAD OR ALIVE Xtreme 3 Scarlet
+- **Brought to Emu Native:** Battle Brothers, DEAD OR ALIVE Xtreme 3 Scarlet
 - **Tools:** KTGL archives that carry their index. (#1244)
 
 </details>
@@ -658,7 +480,7 @@ Everyone who brought code, games and tools to Peanuts Native, with what they mad
 
 [github.com/aldotms89](https://github.com/aldotms89)
 
-- **Brought to Peanuts Native:** Resident Evil 6
+- **Brought to Emu Native:** Resident Evil 6
 - **Tools:** MT Framework archives in both forms, and the rewriter's scheduled jump tables. (#653, #654, #1031)
 
 </details>
@@ -668,7 +490,7 @@ Everyone who brought code, games and tools to Peanuts Native, with what they mad
 
 [github.com/Sed-El](https://github.com/Sed-El)
 
-- **Brought to Peanuts Native:** Crash Bandicoot N. Sane Trilogy, THE HOUSE OF THE DEAD 2: Remake, THE HOUSE OF THE DEAD: Remake
+- **Brought to Emu Native:** Crash Bandicoot N. Sane Trilogy, THE HOUSE OF THE DEAD 2: Remake, THE HOUSE OF THE DEAD: Remake
 - **Host:** Audio buffers flushed for stopped streams, and movie colours per game. (#974, #975)
 - **Tools:** Alchemy archives version 12, a table base between check and load, and Devil May Cry 3 Special Edition's profile. (#793, #863, #973)
 
@@ -679,7 +501,7 @@ Everyone who brought code, games and tools to Peanuts Native, with what they mad
 
 [github.com/ridhanwara](https://github.com/ridhanwara)
 
-- **Brought to Peanuts Native:** MotoGP 25
+- **Brought to Emu Native:** MotoGP 25
 - **Graphics:** Block-compressed copies only when a read needs them. (#824)
 
 </details>
@@ -689,7 +511,7 @@ Everyone who brought code, games and tools to Peanuts Native, with what they mad
 
 [github.com/darth0n3](https://github.com/darth0n3)
 
-- **Brought to Peanuts Native:** Ōkami HD
+- **Brought to Emu Native:** Ōkami HD
 
 </details>
 
@@ -698,7 +520,7 @@ Everyone who brought code, games and tools to Peanuts Native, with what they mad
 
 [github.com/Filip722](https://github.com/Filip722)
 
-- **Brought to Peanuts Native:** Bluey: The Videogame, K-Pop Rising - Dream to Shine, Mighty Morphin Power Rangers: Rita's Rewind, Paper Mario: The Thousand-Year Door
+- **Brought to Emu Native:** Bluey: The Videogame, K-Pop Rising - Dream to Shine, Mighty Morphin Power Rangers: Rita's Rewind, Paper Mario: The Thousand-Year Door
 - **Speed:** Attachment checks reused within a draw, and descriptor updates only for what was removed. (#1054, #1059)
 
 </details>
@@ -708,7 +530,7 @@ Everyone who brought code, games and tools to Peanuts Native, with what they mad
 
 [github.com/ddagent](https://github.com/ddagent)
 
-- **Brought to Peanuts Native:** Mega Man Star Force Legacy Collection
+- **Brought to Emu Native:** Mega Man Star Force Legacy Collection
 - **Graphics:** Virtual-pool buffers across the GPU and CPU paths. (#883)
 - **Host:** The two-part gesture call. (#912)
 - **Games:** Mega Man Star Force Legacy Collection's launch crash in 0.1.10. (#1527)
@@ -729,7 +551,7 @@ Everyone who brought code, games and tools to Peanuts Native, with what they mad
 
 [github.com/rossmessing](https://github.com/rossmessing)
 
-- **Brought to Peanuts Native:** BALL x PIT, Broforce, Dead Cells, Hollow Knight, Hollow Knight: Silksong, Pepper Grinder
+- **Brought to Emu Native:** BALL x PIT, Broforce, Dead Cells, Hollow Knight, Hollow Knight: Silksong, Pepper Grinder
 - **Import:** Good dumps with unused hash levels are no longer called damaged. (#1149)
 - **Host:** Touch history as on the console, the window's origin, the .hvp shader reader (groundwork for Brotato), and a game's own error text that no longer keeps the log open. (#1062, #1274 to #1276)
 
@@ -740,7 +562,7 @@ Everyone who brought code, games and tools to Peanuts Native, with what they mad
 
 [github.com/raptaml](https://github.com/raptaml)
 
-- **Brought to Peanuts Native:** Metroid Prime Remastered
+- **Brought to Emu Native:** Metroid Prime Remastered
 - **Graphics:** Metroid Prime Remastered's fog and holograms, in every game that uses the same. (#924, #926)
 - **Host:** H.264 movies with pictures that share a packet. (#1252)
 
@@ -751,7 +573,7 @@ Everyone who brought code, games and tools to Peanuts Native, with what they mad
 
 [github.com/ydorb-design](https://github.com/ydorb-design)
 
-- **Brought to Peanuts Native:** ASTLIBRA Revision, GrimGrimoire OnceMore
+- **Brought to Emu Native:** ASTLIBRA Revision, GrimGrimoire OnceMore
 - **Graphics:** Short ranges of their own for small descriptor pools. (#895)
 
 </details>
@@ -761,7 +583,7 @@ Everyone who brought code, games and tools to Peanuts Native, with what they mad
 
 [github.com/aaron4567891-prog](https://github.com/aaron4567891-prog)
 
-- **Brought to Peanuts Native:** Donkey Kong Country Returns HD, Mario & Luigi: Brothership
+- **Brought to Emu Native:** Donkey Kong Country Returns HD, Mario & Luigi: Brothership
 - **Host:** Movies in decode order with low latency, and Pokémon Scarlet and Violet's pace. (#998, #1308)
 - **Mods:** More memory for large mods in Pokémon Shining Pearl. (#1007)
 - **Tools:** Groundwork for Spyro Reignited Trilogy. (#1309, #1310)
@@ -773,7 +595,7 @@ Everyone who brought code, games and tools to Peanuts Native, with what they mad
 
 [github.com/delusional-png](https://github.com/delusional-png)
 
-- **Brought to Peanuts Native:** Dispatch
+- **Brought to Emu Native:** Dispatch
 
 </details>
 
@@ -782,7 +604,7 @@ Everyone who brought code, games and tools to Peanuts Native, with what they mad
 
 [github.com/joonhyuk](https://github.com/joonhyuk)
 
-- **Brought to Peanuts Native:** FINAL FANTASY RESONANCE (Asian release)
+- **Brought to Emu Native:** FINAL FANTASY RESONANCE (Asian release)
 
 </details>
 
@@ -791,7 +613,7 @@ Everyone who brought code, games and tools to Peanuts Native, with what they mad
 
 [github.com/zeedif](https://github.com/zeedif)
 
-- **Brought to Peanuts Native:** PICROSS S, PICROSS S GENESIS & Master System edition, PICROSS S2, PICROSS S3, PICROSS S4, PICROSS S5, PICROSS S6, PICROSS S7, PICROSS S8, PICROSS S9
+- **Brought to Emu Native:** PICROSS S, PICROSS S GENESIS & Master System edition, PICROSS S2, PICROSS S3, PICROSS S4, PICROSS S5, PICROSS S6, PICROSS S7, PICROSS S8, PICROSS S9
 - **Host:** Play statistics without a user, so PICROSS S4 to S9 start. (#1064)
 
 </details>

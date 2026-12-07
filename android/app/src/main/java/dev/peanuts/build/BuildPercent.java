@@ -269,7 +269,7 @@ final class BuildPercent {
         }
     }
 
-    /** The companion's install (Companions.install: download, verify, extract) as one share, though each stage counts from 0 again */
+    /** The companion's install (download, verify, extract) as one share, though each stage counts from 0 again */
     static double companionFraction(String what, long done, long total) {
         double c = total > 0 ? Math.max(0, Math.min(1, done / (double) total)) : 0;
         switch (String.valueOf(what)) {

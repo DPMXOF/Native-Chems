@@ -7,7 +7,14 @@ import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.ColorFilter;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
+import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -87,8 +94,7 @@ public final class Library {
     private static List<LibraryScanner.Title> lastTitles = new ArrayList<>();
     /** The newest scan's titles (Settings › Library › Free up space reads them) */
     static List<LibraryScanner.Title> titlesNow() { return lastTitles; }
-    private static List<CompanionPort.Item> catalog = new ArrayList<>();
-    private static boolean catalogFetched, everScanned;
+    private static boolean everScanned;
     /** Whether this process scanned the folders once: before that the library has no game that is not in upstream's list (PackImportUi waits for it) */
     static boolean scannedOnce() { return everScanned; }
     /** Home asks for All files access (MainActivity.onResumeViews: none, and a game outside the app's storage or no game yet): accessRow over the tabs */
@@ -173,7 +179,6 @@ public final class Library {
     private String find = "";
     private boolean showHidden;   // the "Hidden: N missing games · Show/Hide" toggle (found in review): off by default, so a hidden card needs an explicit tap to reveal
     private final Map<String, TextView> tiles = new HashMap<>();   // the tiles of the covers showing, by title ID (icons land while they show)
-    private final Map<String, Boolean> companions = new HashMap<>();   // title ID → a companion is installed (read once per pass; cleared by a scan and a build's end)
     // the build card's live parts (null when it is not on screen)
     private TextView buildStatus, buildBody, buildPct;
     private Button buildGoOn;   // the build card's Go on anyway, shown while the packer waits in a heat pause it lifts (BuildPipeline.goOnOffered, GitHub #803)
@@ -188,7 +193,7 @@ public final class Library {
     private boolean focusGrid;
     // ---- Home's views (HomeViews) ----
     private int view = HomeViews.GRID;   // the view this render drew
-    private boolean dual;                // a bottom screen shows the chosen game's card (BottomScreen.twoScreens); else the one-screen rule holds
+    private boolean dual;                // always false now: no second screen; the split-layout math below still reads it
     private String chosenId;             // the chosen game: the strip's, or the cover a controller was on last; kept across views, tabs and rebuilds
     private HomeShelf shelf;             // Row's and Carousel's strip, null in the other views
     private List<Cover> shelfCovers = Collections.emptyList();
@@ -228,7 +233,6 @@ public final class Library {
             boolean stepChanged = !step.equals(b.step);
             b.step = step; b.percent = percent; b.detail = detail == null ? "" : detail;
             if (stepChanged || (buildStatus == null && coverPill == null && coverWords == null && factsBuild == null) || box == null) render(); else updateBuildCard(b, false);
-            pushBuild();
         }
         @Override public void done(boolean ok, String message, String code) {
             Build b = build;
@@ -246,9 +250,9 @@ public final class Library {
                     if (coverWords != null) { coverWords.setText("Ready"); coverWords.setTextColor(PUi.col(a, R.color.bn_leaf)); }
                     if (factsBuild != null) { factsBuild.setText("Ready"); factsBuild.setTextColor(PUi.col(a, R.color.bn_leaf)); }
                     if (pill != null) { pill.percent(100); pill.finish(() -> Motion.pop(tile)); } else Motion.pop(tile);
-                    UI.postDelayed(() -> { if (build == b) build = null; companions.clear(); if (current == Library.this) scan(); }, 400);
+                    UI.postDelayed(() -> { if (build == b) build = null; if (current == Library.this) scan(); }, 400);
                 } else {
-                    build = null; companions.clear();
+                    build = null;
                     scan();
                 }
             } else {
@@ -258,7 +262,6 @@ public final class Library {
                 // a build the user stopped is not a refusal: the press on Stop was its feedback
                 if (inFront && !BuildListener.CANCELLED.equals(b.code)) { Haptics.play(anchor(), Haptics.Word.REJECT); if (coverMark != null) Motion.shake(coverMark); }
             }
-            pushBuild();
         }
     }; }
 
@@ -285,7 +288,7 @@ public final class Library {
                 front(true);
                 Haptics.refresh(x); Motion.refresh(x);
                 Library l = current;
-                // the bottom screen card's play time after a game, and the toast of a session its Stop ended (the game's process writes both as it goes, maybe just after this)
+                // the play time after a game, and the toast of a session its Stop ended (the game's process writes both as it goes, maybe just after this)
                 if (l != null && l.a == x) { l.playTimesAgain(); UI.postDelayed(() -> { if (current == l && top == x) { l.playTimesAgain(); l.sessionToast(); } }, 2500); }
                 String id = played;
                 if (l == null || l.a != x || id == null) return;
@@ -491,7 +494,7 @@ public final class Library {
         if (l.everScannedHere) l.kits();   // the app's own list changed (a game added or built): its games' kits too
         Consumer<Object> m = (Consumer<Object>) manage;
         l.shows = (Predicate<Object>) shows; l.card = (Function<Object, View>) card; l.refresh = refresh;
-        l.manage = g -> { BottomScreen.page(a); m.accept(g); };   // bottom screen: logo
+        l.manage = m;
         if (build != null) {
             if (BuildPipeline.running() == build.id) BuildPipeline.attach(build.id, l.listener(build.id));   // an activity made anew while the service builds
             else if (!build.failed) build = null;   // the service ended while no listener heard it
@@ -518,7 +521,6 @@ public final class Library {
     /** Settings › Library › Rescan, a folder change: the folders are read again */
     static void rescan(Activity a) {
         if (current == null || current.a != a) return;
-        CompanionPort.resetNames(); catalogFetched = false;
         current.scan();
     }
 
@@ -549,7 +551,7 @@ public final class Library {
     private static boolean iconsPreloaded;
     /**
      * Once a process: every cover already extracted (files/icons/&lt;title ID&gt;.png) is decoded on a thread of its own and put on its tile, before and beside the scan.
-     * The covers used to be read only at the end of the scan thread, behind the folder walk, the companion catalog's network fetch and each game's build id check,
+     * The covers used to be read only at the end of the scan thread, behind the folder walk and each game's build id check,
      * so a cold start showed the letter tiles for as long as all of that took.
      */
     private static void preloadIcons(Activity a) {
@@ -568,7 +570,6 @@ public final class Library {
                 UI.post(() -> {
                     if (icons.containsKey(id)) return;
                     icons.put(id, b);
-                    BottomScreen.icon(id, b);
                     Library l = current; TextView tile = l == null ? null : l.tiles.get(id);
                     if (tile != null) Motion.cover(tile, b);   // a tile on screen crossfades to its art; a tile built from now on has it at once
                 });
@@ -592,37 +593,27 @@ public final class Library {
                 if (!listed.add(x.launch.getPath())) continue;
                 Upstream.addToList(a, x.launch, x.packDir, x.titleId, x.name);
             }
-            // the games show as soon as the folders are read; the companion catalog (network: a slow or failing GitHub held the whole library empty for a minute)
-            // follows in its own post, and only its badges wait for it
+            // the games show as soon as the folders are read; the rest follows in its own post
             UI.post(() -> {
                 lastTitles = t; everScanned = true;
                 dev.peanuts.ctl.Ctl.libraryChanged();
                 dev.peanuts.launch.FrontendFolder.changed(a);   // a Rescan brings the Frontend folder up to date too
                 if (current != this) return;
-                titles = t; gen++; scanning = false; companions.clear();
+                titles = t; gen++; scanning = false;
                 everScannedHere = true;
                 kits();
                 if (box != null && box.isAttachedToWindow()) refresh.run(); else render();   // upstream's list again too (Prepare and the add above put games into it)
                 PackImportUi.scanned(a);   // a pack picked while Android made the process anew (GitHub issue #44) goes on now that the game is known
                 LibrarySettings.scanned();   // Settings › Library › Rescan says what it found
             });
-            for (LibraryScanner.Title x : t) {   // the icons not kept yet (preloadIcons has the others), before anything slow: the catalog and the build ids below
+            for (LibraryScanner.Title x : t) {   // the icons not kept yet (preloadIcons has the others), before anything slow: the build ids below
                 if (icons.containsKey(x.titleId)) { LibraryScanner.keep(a, x); continue; }   // a .nup without an icon of its own gets this one beside it (issue #158)
                 File f = LibraryScanner.icon(a, x);
                 Bitmap b = f == null ? null : BitmapFactory.decodeFile(f.getPath());
                 if (b == null) continue;
-                UI.post(() -> { icons.put(x.titleId, b); BottomScreen.icon(x.titleId, b); TextView tile = tiles.get(x.titleId); if (tile != null) Motion.cover(tile, b); });
+                UI.post(() -> { icons.put(x.titleId, b); TextView tile = tiles.get(x.titleId); if (tile != null) Motion.cover(tile, b); });
             }
             GamePictures.sync(a, t, list);   // the frontend's covers and banners (Settings › Library › Frontend pictures), after the game's own are kept
-            if (!catalogFetched) {
-                List<CompanionPort.Item> c = CompanionPort.fetch();
-                UI.post(() -> {
-                    catalog = c; catalogFetched = true;
-                    if (current != this) return;
-                    companions.clear();
-                    if (box != null && box.isAttachedToWindow()) refresh.run(); else render();
-                });
-            }
             for (LibraryScanner.Title x : t)   // the fonts and build id every ready game's env needs (GameEnv)
                 if (x.status == LibraryScanner.Status.READY && x.launch != null) { GameEnv.ensureFonts(a, x.titleId); GameEnv.ensureBuildId(a, x.titleId, x.launch); }
         } catch (RuntimeException e) {   // a failed scan must not leave the library "scanning" for good
@@ -883,7 +874,6 @@ public final class Library {
     static void coverChanged(String titleId, Bitmap b) {
         new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
             if (b == null) icons.remove(titleId); else icons.put(titleId, b);
-            BottomScreen.icon(titleId, b);
             Library l = current;
             TextView tile = l == null ? null : l.tiles.get(titleId);
             if (tile != null && b != null) Motion.cover(tile, b);
@@ -896,7 +886,6 @@ public final class Library {
     /** The activity this library draws in */
     Activity activity() { return a; }
     static Build buildNow() { return build; }
-    static List<CompanionPort.Item> catalogNow() { return catalog; }
     String filterName() { return FILTER_NAMES[filter]; }
     String findText() { return find; }
     String viewName() { return HomeViews.KEYS[view]; }
@@ -1227,7 +1216,7 @@ public final class Library {
                     List<LibraryScanner.Title> all = new ArrayList<>(need);
                     all.addAll(stale);
                     List<GameSheet.State> states = new ArrayList<>();
-                    for (LibraryScanner.Title t : all) states.add(GameSheet.resumeState(a, t, CompanionPort.forTitle(catalog, t.titleId)));
+                    for (LibraryScanner.Title t : all) states.add(GameSheet.resumeState(a, t));
                     int queued = startBuilds(states);   // all at once: one write of the queue, one redraw of Home (a refusal says why in its own dialog)
                     Haptics.play(anchor(), queued > 0 ? Haptics.Word.HEAVY : Haptics.Word.REJECT);
                     if (queued > 0) {
@@ -1260,11 +1249,10 @@ public final class Library {
         BuildPipeline.attach(r, listener(r));
     }
 
-    /** The queue changed: the build card follows the game it builds, Home and the bottom screen are drawn again */
+    /** The queue changed: the build card follows the game it builds, and Home is drawn again */
     private void followQueue() {
         takeRunning();
         if (box != null) render();
-        pushBuild();
     }
 
     /** Remove from queue: the game leaves it (nothing of its files changes); asks first */
@@ -1311,7 +1299,6 @@ public final class Library {
         SetupPage.leave(box);
         View pc = ondeviceCard;
         List<Row> rows = rows();
-        if (rows.isEmpty()) BottomScreen.idle(false);   // bottom screen: logo
 
         Build b = build;
         if (b != null && b.failed && b.step.equals("prepare")) pc = null;   // a build that stopped in Prepare: one card, this build's (its Retry builds again), not upstream's failed card beside it
@@ -1352,14 +1339,13 @@ public final class Library {
         }
         int hidden = hiddenGameCount();
         view = HomeViews.of(PeanutsPrefs.homeView(a));
-        dual = BottomScreen.twoScreens(a);
+        dual = false;   // no second screen any more: the one-screen layout always holds
         split = HomeViews.split(view, dual, docked(), widthDp(), heightDp()) && filter != BUILDING;
         int cols = HomeViews.shelf(view) ? Math.max(1, show.size()) : HomeViews.columns(view, split ? gridDp() : widthDp(), PeanutsPrefs.homeZoom(a, HomeViews.KEYS[view]));   // a pinch's change kept per view   // the bottom screen slides the way the D-pad went: a strip is one row
         gridPos.clear();
         for (int i = 0; i < show.size(); i++) gridPos.put(show.get(i).id(), i);
         showNow = filter == BUILDING ? Collections.emptyList() : new ArrayList<>(show);
         gridCols = Math.max(1, cols);
-        if (!rows.isEmpty() && filter != BUILDING) BottomScreen.only(gridPos.keySet());
 
         // nothing visible changed: the views stay, with their focus, their scroll position and whatever is animating
         String sig = signature(show, pc, b, buildCard, building, all, ready, toBuild, noProfile, hidden, cols) + queueSignature();
@@ -1522,7 +1508,7 @@ public final class Library {
     /**
      * What a rebuild depends on, as one string: the filter, Find, the counts on the chips, the scan's and the empty library's lines, the build (its percent
      * apart: {@link #updateBuildCard} writes that into the views that are there), upstream's progress card, and every cover showing in its order with its
-     * name, state and companion badge. {@link #gen} stands for the lists themselves: the covers' taps hold the list entries they were built from, so a new
+     * name and state. {@link #gen} stands for the lists themselves: the covers' taps hold the list entries they were built from, so a new
      * list of games (every fill) or of scanned titles is always built again.
      */
     private String signature(List<Row> show, View pc, Build b, boolean buildCard, int building, int all, int ready, int toBuild, int noProfile, int hidden, int cols) {
@@ -1537,7 +1523,7 @@ public final class Library {
         if (b != null) s.append('|').append(b.id).append(',').append(b.step).append(',').append(b.failed).append(',').append(b.code).append(',').append(b.error.hashCode());
         for (Row r : show) {
             s.append('\n').append(r.id()).append('\t').append(r.name()).append('\t').append(r.status()).append('\t').append(isBuilding(r) ? 1 : 0)
-                    .append(r.game != null && shows.test(r.game) ? 1 : 0).append(companionInstalled(r) ? 1 : 0)
+                    .append(r.game != null && shows.test(r.game) ? 1 : 0)
                     .append(r.title == null ? "-" : String.valueOf(r.title.versionState)).append(isNew(r) ? 'N' : '-');
         }
         return s.toString();
@@ -2099,7 +2085,6 @@ public final class Library {
         chosenId = k.r.id();
         Haptics.play(v, Haptics.Word.TICK);
         fillPane(k, true);
-        bottom(k.r, k.tap, k.hold);
     }
 
     // ---- The covers ----
@@ -2113,13 +2098,12 @@ public final class Library {
         if (note != null) Toast.makeText(a, note, Toast.LENGTH_LONG).show();
     }
 
-    /** The bottom screen's card shows the focused game's total, read again after a game (playTimesAgain) */
+    /** The focused game's total, read again after a game */
     private void playTimesAgain() {
         playTimes = dev.peanuts.launch.PlayTime.all(a);
-        for (Map.Entry<String, dev.peanuts.launch.PlayLedger.Entry> e : playTimes.entrySet()) BottomScreen.playTime(e.getKey(), e.getValue());
     }
 
-    /** The title's play time for the bottom screen's card, null when the game was never played with this app */
+    /** The title's play time, null when the game was never played with this app */
     private dev.peanuts.launch.PlayLedger.Entry play(String titleId) {
         dev.peanuts.launch.PlayLedger.Entry e = playTimes.get(titleId.toUpperCase(Locale.ROOT));
         return e == null || e.ms <= 0 ? null : e;
@@ -2135,22 +2119,21 @@ public final class Library {
         String name;
         CharSequence state;   // the state in words: the description, Compact, the large cover's line, the name bar
         int stateColor;
-        boolean plays, building, ownBuild, stopped, queued, queueStopped, companion, askFound, kitFix;
+        boolean plays, building, ownBuild, stopped, queued, queueStopped, askFound, kitFix;
         boolean letter;   // no picture: the letter tile, banana yellow like the yellow marks
         boolean fresh;    // New (HomeOrder.isNew): never started, seen less than two weeks ago
         UpdateFound.Found found;
         BuildQueue.Item qi;
         Runnable tap, hold;
 
-        String description() { return name + ", " + state + (fresh ? ", new" : "") + (companion ? ", companion installed" : ""); }
+        String description() { return name + ", " + state + (fresh ? ", new" : ""); }
 
-        /** Y: Stop on a running build, Remove from queue on a waiting one, while the bottom screen offers them; else the long press */
+        /** Y: the long press (the bottom screen's Stop/Remove card is gone, so Y no longer stops a build) */
         Runnable second() {
-            Runnable stop = ownBuild && !stopped && BottomScreen.showing() ? stopAsk(name) : queued && BottomScreen.showing() ? () -> removeAsk(qi) : null;
-            return stop != null ? stop : hold;
+            return hold;
         }
 
-        /** A, as the bottom screen's card says it; null when the game has none (listed, not supported: Game page is its Y) */
+        /** A: the cover's primary action; null when the game has none (listed, not supported: Game page is its Y) */
         String primaryLabel() {
             int st = r.status();
             if (building) return "Open Builds";
@@ -2177,7 +2160,7 @@ public final class Library {
 
     /**
      * One game's cover at coverDp (padDp around it: a grid cell's room for the focus ring), with its mark (marks: Compact's small one has none, its row says
-     * it), the NO SUPPORT tape on a game without a profile, the companion badge; and its tap (plays a ready game, opens Builds for a building one, its
+     * it), the NO SUPPORT tape on a game without a profile; and its tap (plays a ready game, opens Builds for a building one, its
      * page otherwise) and long press (Manage when listed, the sheet when scanned)
      */
     private Cover cover(Row r, int coverDp, int padDp, boolean marks) {
@@ -2193,7 +2176,6 @@ public final class Library {
         k.queued = k.qi != null && k.qi.waiting();
         k.queueStopped = k.qi != null && k.qi.stopped();
         k.name = r.name();
-        k.companion = companionInstalled(r);
         // P1 (version truth): a "Build needed" cover splits into "File gone" and "Wrong version" when the scan knows enough (r.title set); a listed-only row
         // (r.title == null) keeps today's plain "Build needed" since LibraryScanner never looked at it
         LibraryScanner.VersionState vs = r.title != null ? r.title.versionState : r.directMissing() ? LibraryScanner.VersionState.FILE_GONE : LibraryScanner.VersionState.UNKNOWN;
@@ -2230,7 +2212,6 @@ public final class Library {
             View m = mark(k, CoverMarks.size(coverDp));
             if (m != null) cover.addView(m);
         }
-        if (k.companion && marks) cover.addView(companionBadge(false));
         k.fresh = isNew(r);
         if (k.fresh && marks) cover.addView(CoverMarks.newPill(a, CoverMarks.size(coverDp), k.letter));
         if (crackFor == k && crackMark != null) {   // its build ended in front of the player: the peanut cracks open on the cover, then the check pops in
@@ -2427,7 +2408,7 @@ public final class Library {
             if (nameView != null) nameView.setTextColor(PUi.col(a, f ? R.color.bn_banana : nameColor));   // at once: a colour animation would redraw the text every frame
             noteFocus(key, f);
             Motion.focus(tile, f, restoring);
-            if (f) { chosenId = r.id(); bottom(r, k.tap, k.hold); if (split) fillPane(k, true); }
+            if (f) { chosenId = r.id(); if (split) fillPane(k, true); }
             nameBar(k, f);
         });
         track(cover, key, tile);
@@ -2538,7 +2519,7 @@ public final class Library {
         String key = "cover:" + r.id();
         row.setOnFocusChangeListener((v, f) -> {
             noteFocus(key, f);
-            if (f) { chosenId = r.id(); bottom(r, k.tap, k.hold); if (split) fillPane(k, true); }
+            if (f) { chosenId = r.id(); if (split) fillPane(k, true); }
         });
         track(row, key, k.tile);
         bind(row, k, k.tile);
@@ -2580,7 +2561,6 @@ public final class Library {
                 Cover k = ks.get(i);
                 chosenId = k.r.id();
                 fillFacts(k);
-                if (made[0].isFocused() || byUser) bottom(k.r, k.tap, k.hold);
             }
             @Override public void tap(int i) {
                 if (i < 0 || i >= ks.size()) return;
@@ -2734,7 +2714,7 @@ public final class Library {
         h.setGravity(Gravity.CENTER_VERTICAL);
         h.setPadding(PUi.dp(a, 10), PUi.dp(a, 6), PUi.dp(a, 10), PUi.dp(a, 6));
         ImageView g = new ImageView(a);
-        g.setImageDrawable(BottomScreen.keyGlyph(a, key, 22));
+        g.setImageDrawable(new KeyGlyph(a, key, PUi.col(a, R.color.bn_accent), PUi.col(a, R.color.bn_bg), 22));
         h.addView(g, new LinearLayout.LayoutParams(PUi.dp(a, 22), PUi.dp(a, 22)));
         TextView t = PUi.text(a, word, 15, R.color.bn_text, 600);
         t.setSingleLine(true);
@@ -2895,7 +2875,7 @@ public final class Library {
             b = PUi.button(a, label, PUi.Kind.QUIET, l);
             b.setTextColor(PUi.col(a, R.color.bn_text));
             b.setTextSize(17);
-            b.setCompoundDrawablesRelativeWithIntrinsicBounds(BottomScreen.keyGlyph(a, key, 26), null, null, null);
+            b.setCompoundDrawablesRelativeWithIntrinsicBounds(new KeyGlyph(a, key, PUi.col(a, R.color.bn_accent), PUi.col(a, R.color.bn_bg), 26), null, null, null);
             b.setCompoundDrawablePadding(PUi.dp(a, 8));
         } else {
             PUi.Kind kind = first ? PUi.Kind.PRIMARY : PUi.Kind.TONAL;
@@ -3054,12 +3034,6 @@ public final class Library {
         dlg[0] = PUi.sheet(a, "Home view", wrap).setNegativeButton("Cancel", null).show();
     }
 
-    /** The answer of BottomScreen.twoScreens may have changed (Bottom screen in Settings, the second screen off or on): Home is drawn again if it changed */
-    static void screensChanged() {
-        Library l = current;
-        if (l != null && l.box != null && l.box.isAttachedToWindow()) l.render();
-    }
-
     /** What an Import again would add to a built game (GameSheet.found) */
     private UpdateFound.Found found(Row r) { return GameSheet.found(a, r.title); }
 
@@ -3121,7 +3095,7 @@ public final class Library {
         String name = dev.peanuts.build.Kits.fileName(a, titleId);
         if (name == null) { KitImportUi.pick(a, taken); return; }
         new AlertDialog.Builder(a).setTitle("Use a kit file")
-                .setMessage("Download " + name + " on another device, copy it to this one, then pick it here. It is in the release called kits on Peanuts Native's GitHub page.")
+                .setMessage("Download " + name + " on another device, copy it to this one, then pick it here. It is in the release called kits on the project's GitHub page.")
                 .setPositiveButton("Pick the file", (d, w) -> KitImportUi.pick(a, taken))
                 .setNeutralButton("Open that page", (d, w) -> {
                     try { a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(KITS_PAGE))); }
@@ -3156,7 +3130,7 @@ public final class Library {
 
     private void askFound(Row r, UpdateFound.Found f) {
         AlertDialog.Builder d = new AlertDialog.Builder(a).setTitle(UpdateFound.what(f, updateName(r, f))).setMessage(UpdateFound.ask(f, r.name()))
-                .setPositiveButton("Build", (x, w) -> GameSheet.importAgain(a, this, r.title, CompanionPort.forTitle(catalog, r.id()), null, f, false))
+                .setPositiveButton("Build", (x, w) -> GameSheet.importAgain(a, this, r.title, null, f, false))
                 .setNegativeButton("Not now", (x, w) -> { PeanutsPrefs.foundSeen(a, r.id(), f.key()); render(); });
         if (r.game != null) d.setNeutralButton("Play", (x, w) -> play(r));
         d.show();
@@ -3170,174 +3144,16 @@ public final class Library {
         FontGate.check(a, r.id(), r.name(), () -> {
             played = r.id(); playedAt = android.os.SystemClock.uptimeMillis();   // Home's next resume puts the focus on this cover (watch)
             LaunchLift.arm(a, tiles.get(r.id()), r.id(), r.name());   // the cover lifts into the start screen once the game really starts (Screens.startGame)
-            BottomScreen.launching(r.id(), r.name(), icons.get(r.id()), startsPage(r));
             if (Upstream.launch(a, r.game)) Motion.launched(a);
-            else { BottomScreen.launchCancelled(); Haptics.play(anchor(), Haptics.Word.REJECT); manage.accept(r.game); }
+            else { Haptics.play(anchor(), Haptics.Word.REJECT); manage.accept(r.game); }
         });
     }
 
-    /** The green two-screen badge, bottom-right of a cover whose game has a companion installed (above the strip while it builds) */
-    private View companionBadge(boolean aboveStrip) {
-        LinearLayout v = new LinearLayout(a);
-        v.setOrientation(LinearLayout.VERTICAL);
-        v.setGravity(Gravity.CENTER);
-        v.setBackground(PUi.round(PUi.col(a, R.color.bn_leaf), PUi.dp(a, 6), 0, 0));
-        v.setElevation(PUi.dp(a, 1));
-        v.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        for (int i = 0; i < 2; i++) {
-            View s = new View(a);
-            s.setBackground(PUi.round(PUi.col(a, R.color.bn_on_leaf), PUi.dp(a, 1), 0, 0));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(PUi.dp(a, 12), PUi.dp(a, 5));
-            if (i > 0) lp.topMargin = PUi.dp(a, 2);
-            v.addView(s, lp);
-        }
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(PUi.dp(a, 22), PUi.dp(a, 22), Gravity.BOTTOM | Gravity.END);
-        int p8 = PUi.dp(a, 8);
-        lp.setMargins(p8, p8, p8, aboveStrip ? PUi.dp(a, 20) : p8);
-        v.setLayoutParams(lp);
-        return v;
-    }
-
-    /** A row's companion root: the scanned title's, else the "peanuts" folder beside a listed game's pack; null when neither is known */
-    private static File companionRoot(Row r) {
-        File pack = r.title == null && !r.entry.packDir.isEmpty() ? new File(r.entry.packDir) : null;
-        return r.title != null ? r.title.companionRoot() : pack == null || pack.getParentFile() == null ? null : new File(pack.getParentFile(), "peanuts");
-    }
-
-    /**
-     * The game's process shows the start page on the bottom screen: for its companion, or while its start screen waits for the first frame when the game keeps
-     * its cover there (Settings › Screens › Games without a companion, GameScreen.apply)
-     */
-    private boolean startsPage(Row r) {
-        return startsCompanion(r) || PeanutsPrefs.bottomScreenInGames(a) && dev.peanuts.smooth.Smooth.hides(a, dev.peanuts.smooth.SmoothItems.START_LOG);
-    }
-
-    /** As the game's process decides (Companion.firstPage): a package beside the pack names this title, its second screen is not Off */
-    private boolean startsCompanion(Row r) {
-        if (dev.peanuts.settings.CompanionSection.secondScreen(a, r.id()).equals(dev.peanuts.settings.CompanionSection.OFF)) return false;
-        File root = companionRoot(r);
-        return root != null && dev.peanuts.settings.CompanionSection.packageFor(root, r.id()) != null;
-    }
-
-    /** Whether a companion is installed for this title (Installer.installedVersion under the title's companion root), cached until the next scan or build */
-    private boolean companionInstalled(Row r) {
-        Boolean c = companions.get(r.id());
-        if (c == null) {
-            CompanionPort.Item it = CompanionPort.forTitle(catalog, r.id());
-            File root = companionRoot(r);
-            c = it != null && root != null && CompanionPort.installedVersion(root, it.packageName) != null;
-            companions.put(r.id(), c);
-        }
-        return c;
-    }
-
-    // ---- Bottom screen ----
 
     /** Asks first, Cancel focused */
     private Runnable stopAsk(String name) {
         return () -> PUi.confirmDanger(a, "Stop the build?", "The build of " + name + " stops. What it made so far is kept, and the next build goes on from there.",
                 "Stop", () -> { Haptics.play(anchor(), Haptics.Word.CLICK); BuildPipeline.cancel(a); });
-    }
-
-    /** The focused cover's card; A = the cover's tap, Y = its second action */
-    private void bottom(Row r, Runnable tap, Runnable hold) {
-        BottomScreen.Card k = new BottomScreen.Card();
-        k.titleId = r.id(); k.name = r.name(); k.icon = icons.get(r.id());
-        Integer at = gridPos.get(r.id());
-        k.pos = at == null ? -1 : at; k.cols = gridCols;
-        int st = r.status();
-        BuildQueue.Item qi = isBuilding(r) && !(r.game != null && shows.test(r.game)) ? queueItem(r.id()) : null;
-        if (qi != null && qi.waiting()) {   // waits in the build queue (issue #348): its place, and A removes it
-            k.kind = BottomScreen.Card.K_BUILD; k.queued = true;
-            k.state = queuedWords(qi);
-            k.found = "It builds when the games before it are done.";
-            k.primary = tap; k.primaryLabel = "Open Builds";   // A: the cover's tap
-            k.second = () -> removeAsk(qi); k.secondLabel = "Remove from queue";   // Y: as Stop is a building cover's Y
-            BottomScreen.focus(k, null);
-            return;
-        }
-        if (isBuilding(r)) {
-            k.kind = BottomScreen.Card.K_BUILDING;
-            BottomScreen.focus(k, qi != null ? buildInfo(stoppedBuild(qi), r.name()) : buildInfo(r.id(), r.name()));
-            return;
-        }
-        if (st == READY) {
-            k.kind = BottomScreen.Card.K_READY; k.state = "Ready";
-            k.companion = companionVersion(r); k.played = r.used(); k.play = play(r.id());
-            k.primary = tap; k.primaryLabel = r.game != null ? "Play" : "Open"; k.primaryIcon = r.game != null ? R.drawable.ic_play : 0;
-            if (r.game != null) { k.second = hold; k.secondLabel = "Game page"; k.together = together(r, () -> bottom(r, tap, hold)); }
-            UpdateFound.Found f = found(r);   // as on the cover: what was found, and A asks first while it is not "Not now"
-            if (f != null) {
-                boolean ask = !f.key().equals(PeanutsPrefs.foundSeen(a, r.id()));
-                k.update = UpdateFound.what(f, updateName(r, f)) + (ask ? "" : ", for later");
-                if (ask) { k.primaryLabel = "Update…"; k.primaryIcon = R.drawable.ic_build; }
-            } else if (kitFix(r)) { k.update = "A fix is ready"; k.primaryLabel = "Rebuild…"; k.primaryIcon = R.drawable.ic_build; }   // A asks, as on the cover
-        } else if (st == BUILD) {
-            k.kind = BottomScreen.Card.K_BUILD;
-            LibraryScanner.VersionState vs = r.title != null ? r.title.versionState : r.directMissing() ? LibraryScanner.VersionState.FILE_GONE : LibraryScanner.VersionState.UNKNOWN;
-            k.state = vs == LibraryScanner.VersionState.FILE_GONE ? "File gone" : vs == LibraryScanner.VersionState.UNSUPPORTED ? "Wrong version" : "Build needed";
-            k.found = vs == LibraryScanner.VersionState.FILE_GONE ? "Its file is no longer where it was found." : found(r.title);
-            k.primary = tap; k.primaryLabel = "Build…"; k.primaryIcon = R.drawable.ic_build;   // the sheet, as the tap
-        } else {
-            k.kind = BottomScreen.Card.K_NO_PROFILE; k.state = a.getString(R.string.not_supported_yet);
-            if (r.game != null) { k.second = hold; k.secondLabel = "Game page"; }
-        }
-        BottomScreen.focus(k, null);
-    }
-
-    /**
-     * Peanuts Local (T2): Play together for a ready game whose main imports nn::ldn, the game page's sheet with Home's own Play; null for any other game, or
-     * while its pack is read (then again: the card made anew, if its cover still has the focus)
-     */
-    private Runnable together(Row r, Runnable again) {
-        Upstream.Entry e = r.entry;
-        if (e == null || e.gameDir == null || e.gameDir.isEmpty() || e.packDir == null || e.packDir.isEmpty()) return null;
-        Boolean on = dev.peanuts.local.PlayTogether.offered(r.id(), e.packDir, () -> { if (BottomScreen.shows(r.id())) again.run(); });
-        return Boolean.TRUE.equals(on) ? () -> dev.peanuts.local.PlayTogether.open(a, r.id(), r.name(), e.gameDir, e.packDir, () -> play(r)) : null;
-    }
-
-    /** Build page; upstream's Prepare only points to its card */
-    private BottomScreen.BuildInfo buildInfo(String titleId, String name) {
-        BottomScreen.BuildInfo i = new BottomScreen.BuildInfo();
-        i.titleId = titleId; i.name = name; i.icon = icons.get(titleId);
-        i.open = () -> BuildsPage.open(a, titleId);
-        i.screensOff = () -> ScreensOff.show(a);
-        Build b = build;
-        if (b == null || !titleId.equalsIgnoreCase(b.titleId)) {
-            i.step = PUi.joined("Building", "in progress"); i.body = "Builds shows how far it is."; i.indeterminate = true;
-            return i;
-        }
-        return buildInfo(b, i);
-    }
-
-    /** The bottom screen's page of a build the queue stopped (its item, not the build card's own) */
-    private BottomScreen.BuildInfo buildInfo(Build b, String name) {
-        BottomScreen.BuildInfo i = new BottomScreen.BuildInfo();
-        i.titleId = b.titleId; i.name = name; i.icon = icons.get(b.titleId);
-        i.open = () -> BuildsPage.open(a, b.titleId);
-        i.screensOff = () -> ScreensOff.show(a);
-        return buildInfo(b, i);
-    }
-
-    private BottomScreen.BuildInfo buildInfo(Build b, BottomScreen.BuildInfo i) {
-        String name = i.name;
-        i.percent = b.percent; i.failed = b.failed; i.step = stepWords(b);
-        if (b.failed) {
-            // details and fixes stay on the build card
-            i.body = BuildListener.CANCELLED.equals(b.code) ? "The build stopped. Resume in Builds goes on from there." : "The build stopped. Builds says why and what helps.";
-        } else {
-            String d = b.detail.trim();
-            i.body = (d.isEmpty() ? "Working" : d.endsWith(".") ? d.substring(0, d.length() - 1) : d) + ". It goes on with the screens off.";
-            i.stop = stopAsk(name);
-        }
-        return i;
-    }
-
-    private void pushBuild() {
-        Build b = build;
-        if (b == null) { BottomScreen.build(null); return; }
-        LibraryScanner.Title t = titleFor(b.titleId);
-        BottomScreen.build(buildInfo(b.titleId, t != null ? t.name : b.name));
     }
 
     /** "Found the game and update 1.4.1." */
@@ -3369,24 +3185,8 @@ public final class Library {
         return (v & 0xFFFF) == 0 ? "v" + (v >> 16) : "v" + v;
     }
 
-    private final Map<String, String> companionVersions = new HashMap<>();
-    private final Map<String, Integer> gridPos = new HashMap<>();   // cover order: the bottom screen slides the way the D-pad went
+    private final Map<String, Integer> gridPos = new HashMap<>();   // cover order
     private int gridCols = 1;
-
-    /** Installed companion version, null if none; cached like companionInstalled */
-    private String companionVersion(Row r) {
-        boolean fresh = !companions.containsKey(r.id());
-        if (!companionInstalled(r)) return null;
-        String v = fresh ? null : companionVersions.get(r.id());
-        if (v == null) {
-            CompanionPort.Item it = CompanionPort.forTitle(catalog, r.id());
-            File root = companionRoot(r);
-            v = it == null || root == null ? null : CompanionPort.installedVersion(root, it.packageName);
-            if (v == null) v = "";
-            companionVersions.put(r.id(), v);
-        }
-        return v.isEmpty() ? null : v;
-    }
 
     // ---- The build card (Ondevice's shape) ----
 
@@ -3454,7 +3254,7 @@ public final class Library {
                     if (nup && PeanutsPrefs.addonDirs(a).isEmpty() && !GameSheet.dlcFound(t))
                         left = PUi.button(a, "Add a DLC folder", PUi.Kind.TONAL, Haptics.on(Haptics.Word.TICK, v -> LibraryFolders.pick(a, dev.peanuts.folders.FolderKinds.ADDONS, false)));
                     else if (nup && GameSheet.dlcFound(t))
-                        left = PUi.button(a, "Import again with DLC", PUi.Kind.TONAL, Haptics.on(Haptics.Word.TICK, v -> GameSheet.importAgain(a, this, t, CompanionPort.forTitle(catalog, t.titleId), null)));
+                        left = PUi.button(a, "Import again with DLC", PUi.Kind.TONAL, Haptics.on(Haptics.Word.TICK, v -> GameSheet.importAgain(a, this, t, null)));
                     else left = PUi.button(a, "Open the game page", PUi.Kind.TONAL, Haptics.on(Haptics.Word.CLICK, v -> openSheet.run()));
                     right = PUi.button(a, "Try anyway", PUi.Kind.SOFT, v -> PUi.confirmDanger(a, "Try anyway?", "This builds " + name + " without the shaders that come with its DLC. "
                             + "The base game runs, and what the DLC adds is drawn without them. Import again with DLC makes them later. "
@@ -3695,8 +3495,8 @@ public final class Library {
      */
     void resumeBuild(LibraryScanner.Title t) {
         if (t == null) { Haptics.play(anchor(), Haptics.Word.REJECT); Toast.makeText(a, "Open the game from Home to resume it.", Toast.LENGTH_LONG).show(); return; }
-        if (GameSheet.differs(a, t)) { GameSheet.importAgain(a, this, t, CompanionPort.forTitle(catalog, t.titleId), null); return; }   // what goes in was changed since (issue #867)
-        GameSheet.State s = GameSheet.resumeState(a, t, CompanionPort.forTitle(catalog, t.titleId));
+        if (GameSheet.differs(a, t)) { GameSheet.importAgain(a, this, t, null); return; }   // what goes in was changed since (issue #867)
+        GameSheet.State s = GameSheet.resumeState(a, t);
         String why = startBuild(s);
         if (why != null) { Haptics.play(anchor(), Haptics.Word.REJECT); new AlertDialog.Builder(a).setTitle("Build").setMessage(why).setPositiveButton("OK", null).show(); }
         else if (building(t.titleId)) Haptics.play(anchor(), Haptics.Word.HEAVY);   // it started (a refusal by the pipeline says so in its own dialog)
@@ -3708,10 +3508,75 @@ public final class Library {
      */
     void tryAnyway(LibraryScanner.Title t) {
         if (t == null) { Haptics.play(anchor(), Haptics.Word.REJECT); Toast.makeText(a, "Open the game from Home to try it anyway.", Toast.LENGTH_LONG).show(); return; }
-        GameSheet.State s = GameSheet.resumeState(a, t, CompanionPort.forTitle(catalog, t.titleId));
+        GameSheet.State s = GameSheet.resumeState(a, t);
         s.buildAnyway = true;
         String why = startBuild(s);
         if (why != null) { Haptics.play(anchor(), Haptics.Word.REJECT); new AlertDialog.Builder(a).setTitle("Build").setMessage(why).setPositiveButton("OK", null).show(); }
         else if (building(t.titleId)) Haptics.play(anchor(), Haptics.Word.HEAVY);
+    }
+
+    /** A key's glyph (moved verbatim from the deleted second-screen panel): a disc with the key's letter, or its PlayStation shape */
+    private static final class KeyGlyph extends Drawable {
+        private final Paint disc = new Paint(Paint.ANTI_ALIAS_FLAG), letter = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final String key;
+        private final int size;
+        private final Rect bounds = new Rect();
+        private final android.graphics.Path path = new android.graphics.Path();
+
+        public KeyGlyph(Context c, String key, int ink, int cut) {
+            this(c, key, ink, cut, 22);
+        }
+
+        public KeyGlyph(Context c, String key, int ink, int cut, int diameterDp) {
+            this.key = PadGlyphs.shape(Pads.style(c), key);
+            size = PUi.dp(c, diameterDp);
+            disc.setColor(ink);
+            letter.setColor(cut);
+            letter.setTypeface(Typeface.create(Typeface.SANS_SERIF, 800, false));
+            letter.setTextSize(PUi.dp(c, 12f * diameterDp / 22 * (this.key.length() > 1 && !isShape() ? 0.8f : 1f)));
+            letter.setTextAlign(Paint.Align.CENTER);
+            line.setColor(cut);
+            line.setStyle(Paint.Style.STROKE);
+            line.setStrokeWidth(PUi.dp(c, 1.8f * diameterDp / 22));
+            line.setStrokeCap(Paint.Cap.ROUND);
+            line.setStrokeJoin(Paint.Join.ROUND);
+        }
+
+        private boolean isShape() { return key.equals("cross") || key.equals("circle") || key.equals("square") || key.equals("triangle"); }
+
+        @Override public void draw(Canvas canvas) {
+            Rect r = getBounds();
+            float cx = r.exactCenterX(), cy = r.exactCenterY(), rad = Math.min(r.width(), r.height()) / 2f, s = rad * 0.42f;
+            canvas.drawCircle(cx, cy, rad, disc);
+            switch (key) {
+                case "cross":
+                    canvas.drawLine(cx - s, cy - s, cx + s, cy + s, line);
+                    canvas.drawLine(cx - s, cy + s, cx + s, cy - s, line);
+                    return;
+                case "circle":
+                    canvas.drawCircle(cx, cy, s * 1.05f, line);
+                    return;
+                case "square":
+                    canvas.drawRect(cx - s * 0.9f, cy - s * 0.9f, cx + s * 0.9f, cy + s * 0.9f, line);
+                    return;
+                case "triangle":
+                    path.rewind();
+                    path.moveTo(cx, cy - s * 1.05f);
+                    path.lineTo(cx + s * 1.1f, cy + s * 0.8f);
+                    path.lineTo(cx - s * 1.1f, cy + s * 0.8f);
+                    path.close();
+                    canvas.drawPath(path, line);
+                    return;
+                default:
+                    letter.getTextBounds(key, 0, key.length(), bounds);
+                    canvas.drawText(key, cx, cy - bounds.exactCenterY(), letter);
+            }
+        }
+
+        @Override public int getIntrinsicWidth() { return size; }
+        @Override public int getIntrinsicHeight() { return size; }
+        @Override public void setAlpha(int alpha) { disc.setAlpha(alpha); letter.setAlpha(alpha); line.setAlpha(alpha); invalidateSelf(); }
+        @Override public void setColorFilter(ColorFilter cf) { disc.setColorFilter(cf); letter.setColorFilter(cf); line.setColorFilter(cf); invalidateSelf(); }
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 }

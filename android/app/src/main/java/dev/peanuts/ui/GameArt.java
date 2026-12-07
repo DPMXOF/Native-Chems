@@ -39,7 +39,7 @@ final class GameArt {
     private static Art now, was;
     private static long fadeAt;
 
-    /** BottomScreen.focus: a cover got focus (by the D-pad or a controller; a touch does not move the focus) */
+    /** A cover got focus (by the D-pad or a controller; a touch does not move the focus) */
     static void focus(String titleId) {
         if (titleId == null || titleId.isEmpty()) return;
         focused = titleId.toUpperCase(java.util.Locale.ROOT);

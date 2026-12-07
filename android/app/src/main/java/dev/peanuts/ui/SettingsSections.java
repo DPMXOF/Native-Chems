@@ -64,16 +64,13 @@ public final class SettingsSections {
             new Section("graphics", "Graphics", "driver", DEFAULTS,
                     new Group("Driver", r("GPU driver", "driver")),
                     new Group("Picture", r("Console mode", "docked"), r("Resolution", "resolution"), r("Resolution scale", "scale"), r("Upscaler", "upscale"),
-                            r("FSR sharpness", "contrast"), r("CRT filter", "crt"), r("CRT filter on the bottom screen", "crt"), r("Dynamic resolution", "dynamic")),
+                            r("FSR sharpness", "contrast"), r("CRT filter", "crt"), r("Dynamic resolution", "dynamic")),
                     new Group("Speed", r("Frame rate cap", "gauge"), r("Frame generation", "frame-gen"), r("Use fast cores", "cores"), r("Overlay", "list"))),
             new Section("controls", "Controls", "controller", DEFAULTS,
                     new Group("Buttons", r("Button mapping", "buttons")),
                     new Group("Touch", r("On-screen controls", "touch-controls"), r("Show / hide button", "eye")),
                     new Group("Controller", r("Controller: in-game panel", "controller"), r("Quick menu button", "menu"), r("Rumble", "rumble"))),
-            // Screens: a device without a second screen builds no row of Second screen (LibrarySettings), so the group is not there (ScreensCard names its rows)
-            new Section("screens", "Screens", "companion", "What each screen shows, where the companion goes, and when the screen stays on.",
-                    new Group("Second screen", r("Bottom screen", "companion"), r("Games without a companion", "screens-cover"), r("Swap screens", "swap-off")),
-                    new Group("Companion", r("Companion beside the game", "beside"), r("Companion on a TV", "tv-companion"), r("Dual-screen companions", "companion")),
+            new Section("screens", "Screens", "tv", "What the TV shows, the screen's rotation, and when it stays on.",
                     new Group("TV", r("TV and monitors", "tv")),
                     new Group("Display", r("Screen rotation", "screen-landscape"), r("Keep the screen on while preparing", "awake"))),
             new Section("users", "Users", "user", "Who plays, and the Miis and amiibo games can use.",
@@ -100,14 +97,14 @@ public final class SettingsSections {
     private static final String[][] SUMMARY = {
             {"library", "Game, update and DLC folders, builds, space and play time"}, {"console", "Keys, firmware and the clock"},
             {"graphics", "GPU driver, picture and speed"}, {"controls", "Buttons, touch controls and the controller"},
-            {"screens", "Both screens, the companion, a TV, rotation, keeping the screen on"}, {"users", "Users, Miis and amiibo"},
+            {"screens", "A TV, rotation, keeping the screen on"}, {"users", "Users, Miis and amiibo"},
             {"app", "Home view, theme, haptics, motion, sounds, pop-ups, the in-game panel, updates, Smooth Experience and other apps' sound"},
             {"help", "Readiness check, self-test, log and answers"}, {"developer", "Advanced, tester settings, adb and Developer view"},
             {"about", "The app, its games, credits, licenses and Peanuts cracked"}};
 
-    /** A section's few words of what it holds; its line when there are none. Screens' on a device without a second screen speaks of one screen */
+    /** A section's few words of what it holds; its line when there are none */
     public static String summary(Section s, DeviceScreens.Kind kind) {
-        if (s.key.equals("screens") && kind != DeviceScreens.Kind.TWO_SCREENS) return "The companion beside the game, a TV, rotation, keeping the screen on";
+        if (s.key.equals("screens")) return "A TV, rotation, keeping the screen on";
         for (String[] x : SUMMARY) if (x[0].equals(s.key)) return x[1];
         return s.line;
     }
@@ -122,11 +119,6 @@ public final class SettingsSections {
      * for it. A row with a switch has the pairs "on" and "off" instead. A value that starts otherwise (upstream changed its text) keeps the table's icon
      */
     static final String[][] BY_VALUE = {
-            {"Bottom screen", "On", "companion", "Off", "screens-android"},
-            {"Games without a companion", "The game's cover", "screens-cover", "Stats", "gauge", "Android's", "screens-android", "Needs", "screens-android"},
-            {"Swap screens", "On", "swap-on", "Off", "swap-off"},
-            {"Companion beside the game", "on", "beside", "off", "screen-landscape"},
-            {"Companion on a TV", "on", "tv-companion", "off", "tv"},
             {"Screen rotation", "Automatic", "screen-rotate", "Landscape", "screen-landscape"},
             {"Keep the screen on while preparing", "on", "awake", "off", "sleep"},
             {"Console mode", "Docked", "docked", "Handheld", "console"},

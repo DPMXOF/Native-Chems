@@ -265,11 +265,6 @@ public final class Ctl {
                 if (a.equals("stop")) stopGame(res); else if (a.equals("ctl")) gameCtl(r, res); else gameLive(r, res);   // gameLive: pending until the game answers
                 break;
             }
-            case "companion": {   // pending until its thread has the answer; a change is in the library rows of the write that follows
-                boolean changes = !r.action().equals("list");
-                CompanionCmd.start(app, r, res, () -> UI.post(() -> { done(res); if (changes) libraryChanged(); }));
-                break;
-            }
             case "share_build_log": {   // the game's build log bundle (Share build log) into files/ctl/build-logs, pending until it is written
                 String id = r.titleId(true);
                 new Thread(() -> {
@@ -330,7 +325,7 @@ public final class Ctl {
     }
 
     /**
-     * job, do=pause (or stop): the button of the card that shows. While the library's build imports or installs the companion that is its own card's Stop (what is
+     * job, do=pause (or stop): the button of the card that shows. While the library's build imports, that is its own card's Stop (what is
      * written stays, resume builds on); while it prepares, and for a Prepare job of upstream's own, it is the Prepare card's Pause.
      */
     private static void pause(Request r, Result res) throws Request.Bad, ReflectiveOperationException {

@@ -1,0 +1,97 @@
+# EMU NATIVE: builds the Emu Native APK of this fork on GitHub-hosted runners, so it can be installed on a phone without a
+# local Android SDK. By default it is the full app: every game the repository has a profile for (gradle.properties' nxGames,
+# so none shows NO SUPPORT), the generic host, the importer, and the real on-device packer (Prepare), whose native stage is
+# made here by peanuts/scripts/ondevice-stage.sh (the Linux wrapper of android/ondevice/build.sh) and cached between runs.
+# Run it by hand with "games" to build fewer titles, or with engine "fake" for a quick build whose Prepare is simulated.
+# The runner's preinstalled Android SDK is used (ANDROID_HOME); there is no setup-android step, because that action asks
+# sdkmanager for the "tools" package Google removed, which fails the run before the build starts.
+name: emunative-apk
+
+on:
+  push:
+    branches: [emunative-rebrand]
+  workflow_dispatch:
+    inputs:
+      games:
+        description: 'Title IDs to include, comma-separated (empty: every supported game)'
+        required: false
+        default: ''
+      engine:
+        description: 'Prepare engine: native (the real packer) or fake (simulated, quicker build)'
+        required: false
+        default: 'native'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Python 3.14
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Install fontTools (the APK build's button-icon font step)
+        run: python -m pip install fonttools
+
+      - name: Set up .NET 10 (the shader translator of the on-device packer)
+        if: ${{ (inputs.engine || 'native') == 'native' }}
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Install zsh and ninja (the packer stage's build scripts)
+        if: ${{ (inputs.engine || 'native') == 'native' }}
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq zsh ninja-build
+
+      - name: Install NDK, CMake, platform and build tools
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SDKMANAGER" ] || SDKMANAGER="$ANDROID_HOME/cmdline-tools/16.0/bin/sdkmanager"
+          [ -x "$SDKMANAGER" ] || SDKMANAGER=sdkmanager
+          yes | "$SDKMANAGER" --licenses > /dev/null
+          "$SDKMANAGER" "ndk;28.2.13676358" "cmake;3.22.1" "platforms;android-36" "build-tools;36.0.0"
+          echo "sdk.dir=$ANDROID_HOME" > android/app/local.properties
+
+      - name: Restore the packer stage
+        if: ${{ (inputs.engine || 'native') == 'native' }}
+        id: stage
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/ondevice/stage
+          key: ondevice-stage-${{ hashFiles('android/ondevice/**', 'peanuts/scripts/ondevice-stage.sh', 'dm/peanuts/pack_worker/**', 'dm/gfx/tools/dmsh_xlate_android/**', 'dm/third_party/zstd-zbic/**', 'dm/gfx/tools/build_spirv_tools.sh') }}
+
+      - name: Build the packer stage (on-device Prepare engine)
+        if: ${{ (inputs.engine || 'native') == 'native' && steps.stage.outputs.cache-hit != 'true' }}
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
+          zsh peanuts/scripts/ondevice-stage.sh "$RUNNER_TEMP/ondevice" all
+          ls -la "$RUNNER_TEMP/ondevice/stage/lib"
+
+      - name: Build the APK
+        run: |
+          cd android/app
+          ARGS=(-PnxApp=emunative -PnxLabel="Emu Native")
+          [ -n "${{ inputs.games }}" ] && ARGS+=(-PnxGames="${{ inputs.games }}")
+          if [ "${{ inputs.engine || 'native' }}" = "native" ]; then ARGS+=(-PnxPackStage="$RUNNER_TEMP/ondevice/stage"); else ARGS+=(-PnxPackEngine=fake); fi
+          ./gradlew "${ARGS[@]}" apk --stacktrace
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: emunative-apk
+          path: android/app/out/nxnative-android-emunative.apk
+          if-no-files-found: error

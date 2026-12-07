@@ -37,7 +37,6 @@ import java.util.Locale;
  *     only when the import is complete, and the pack made from the old file is marked ({@link PackNote}) so that Prepare makes its shaders again.</li>
  * <li><b>prepare</b> — the on-device Prepare ({@link Prepare}): upstream's job in &lt;dump&gt;/../&lt;title ID&gt;-work/ondevice/job.json, run by its PackService (":pack"),
  *     watched until the pack is done, then the game into the launcher's list.</li>
- * <li><b>companion</b> — the chosen catalog package into &lt;title ID&gt;-work/peanuts/&lt;Name&gt;/ ({@link Companions}); skipped when that version is installed.</li>
  * </ol>
  * The queue (issue #348, {@link BuildQueue}): a build asked while another runs waits its turn instead of being refused, and the queue is kept in the app's own
  * storage, so a killed app or process goes on with it (a sticky restart, or the next start of the app: {@link BuildPipeline#resume}). One game at a time, in order:
@@ -87,7 +86,6 @@ public final class BuildService extends Service {
     private volatile String logId;
     private long runStart;
     private String logKey = "";
-    private volatile boolean afterFailedPrepare;   // the companion installs after Prepare failed: the build stopped in Prepare, so its step stays Prepare's (#1442)
     private int logBucket = -1;
     // The wait between two games: the readings PackPolicy decides on, what the queue waits for now
     private final Object waitLock = new Object();
@@ -583,7 +581,6 @@ public final class BuildService extends Service {
         log("game folder: " + (r.gameDir == null ? "not set" : r.gameDir + ", " + freeLine(r.gameDir)));
         File b = destination(r);
         log("build folder: " + (b == null ? "not set" : b + ", " + freeLine(b)));
-        log("companion: " + (r.companionPackage == null || r.companionPackage.isEmpty() ? "none chosen" : r.companionPackage));
         String m = BuildMemory.readMeminfo();
         log("memory: " + BuildMemory.meminfoMb(m, "MemAvailable") + " of " + BuildMemory.meminfoMb(m, "MemTotal") + " MB free, swap " + BuildMemory.meminfoMb(m, "SwapFree")
                 + " of " + BuildMemory.meminfoMb(m, "SwapTotal") + " MB free");
@@ -672,7 +669,7 @@ public final class BuildService extends Service {
         logStart(r);
         if (!place.isEmpty()) log("queue: " + place);
         BuildHistory h = BuildPipeline.history(this);   // this device's own times (BuildTime.measured), the fallback's where it timed none
-        percent = new BuildPercent(BuildTime.measured(h == null ? null : h.list()), Upstream.shaderTotal(r.titleId), r.companionPackage != null && !r.companionPackage.isEmpty());
+        percent = new BuildPercent(BuildTime.measured(h == null ? null : h.list()), Upstream.shaderTotal(r.titleId), false);
         BuildPipeline.percent(percent);   // Builds › Now: each step's own percent
         try {
             if (r.buildDestination != null && !new File(r.buildDestination).isDirectory())
@@ -701,22 +698,11 @@ public final class BuildService extends Service {
                 pack = stepPrepare(r, dump);
                 if (!cancelled) pack = stepRuntimeShaders(r, dump, pack);
             } catch (IOException e) {
-                prepareFailed = e;   // the companion is still installed (it goes beside the dump's work folder, which Prepare made): the next Build has only the pack left to do
+                prepareFailed = e;   // remembered until the steps after Prepare are done, then the build fails with it
             }
             if (cancelled) throw new BuildListener.Failure("Build cancelled.", BuildListener.CANCELLED);
             GameEnv.ensureFonts(this, r.titleId);
             GameEnv.ensureBuildId(this, r.titleId, dump);
-            afterFailedPrepare = prepareFailed != null;
-            try {
-                if (prepareFailed == null || r.companionPackage != null && !r.companionPackage.isEmpty()) stepCompanion(r, pack);   // a failed Prepare with no companion chosen is not recorded as stopped at the companion (#1442)
-            } catch (IOException e) {
-                if (prepareFailed != null) throw new BuildListener.Failure(prepareFailed.getMessage() + "\n\nCompanion: " + e.getMessage(), category(prepareFailed));
-                if (e instanceof BuildListener.Failure || cancelled) throw e;
-                // the game is built: only its companion is not there. The installer's own words (a URL, a file, an exception) go to Details
-                throw new IOException("Installing the dual-screen companion stopped. " + name + " is ready to play without it. Tap Retry to try the companion again.\n" + e.getMessage(), e);
-            } finally {
-                afterFailedPrepare = false;
-            }
             if (prepareFailed != null) throw prepareFailed;
             if (!Kits.remote()) GenericProfile.forget(pack);
             try { Kits.keep(this, r.titleId, pack); } catch (IOException e) { log("build kit: its play files were not kept in the pack (" + e.getMessage() + ")"); }   // play takes them from the APK then
@@ -1173,7 +1159,6 @@ public final class BuildService extends Service {
         return rebuilt;
     }
 
-    /** (c) the companion beside the pack: <title ID>-work/peanuts/<Name>/ */
     /**
      * Build all and the queue: the build kits of every queued game in one go, before the first build, so the queue does not stop at each game for the
      * network. A kit that is not downloaded now is tried again by that game's own build (stepKit), which says why when it fails too
@@ -1196,45 +1181,6 @@ public final class BuildService extends Service {
         Kits.fetch(this, r.titleId, name, (done, total) -> progress("import", percent.hold(SystemClock.elapsedRealtime()), "Getting the build kit, " + BuildLogBundle.size(done) + " of " + BuildLogBundle.size(total)), this::log);
     }
 
-    private void stepCompanion(BuildRequest r, File pack) throws IOException {
-        if (r.companionPackage == null || r.companionPackage.isEmpty()) { progress("companion", percent.skip(BuildPercent.COMPANION, SystemClock.elapsedRealtime()), "No dual-screen companion chosen"); return; }
-        File root = companionRoot(pack, dumpWork(r, pack));
-        log("companion " + r.companionPackage + " for " + r.titleId + " into " + root);
-        progress("companion", percent.at(BuildPercent.COMPANION, 0, SystemClock.elapsedRealtime()), "Looking up the dual-screen companion");
-        Companions.Item item = Companions.find(Companions.fetch(), r.titleId);
-        if (item == null) throw new BuildListener.Failure("No dual-screen companion is available for " + name + " now. The game is ready to play without one.", BuildListener.OTHER);
-        String have = Companions.installedVersion(root, item.packageName);
-        if (have != null && Companions.compareVersions(have, item.version) >= 0) { log("companion: " + Companions.label(item.packageName, have) + " installed already"); progress("companion", percent.finish(BuildPercent.COMPANION, SystemClock.elapsedRealtime()), name + "'s dual-screen companion is installed already, version " + have); return; }
-        Companions.install(item, root, getCacheDir(), (what, done, total) -> progress("companion", percent.at(BuildPercent.COMPANION, BuildPercent.companionFraction(what, done, total), SystemClock.elapsedRealtime()), companionStep(what)));
-        log("companion: " + Companions.label(item.packageName, item.version) + " installed");
-        progress("companion", percent.finish(BuildPercent.COMPANION, SystemClock.elapsedRealtime()), name + "'s dual-screen companion is installed, version " + item.version);
-    }
-
-    /** The installer's step (Installer.Progress: download, verify, extract) in the card's words */
-    private static String companionStep(String what) {
-        switch (String.valueOf(what)) {
-            case "download": return "Downloading the dual-screen companion";
-            case "verify": return "Checking the dual-screen companion";
-            default: return "Installing the dual-screen companion";
-        }
-    }
-
-    /** The work folder from the pack when the pack is in it (dump's ../<title ID>-work/android-pack), else beside the dump (DumpCheck.workOf) */
-    private static File dumpWork(BuildRequest r, File pack) {
-        File parent = pack == null ? null : pack.getParentFile();
-        if (parent != null && parent.getName().endsWith("-work")) return parent;
-        File dump = r.base == null ? null : r.base.getAbsoluteFile();
-        File dp = dump == null ? null : dump.getParentFile();
-        return new File(dp != null ? dp : new File("."), r.titleId + "-work");
-    }
-
-    /** Where the runtime looks (dm/peanuts/peanuts.c rt_find_package, dev.peanuts.Games.Entry.companionRoot): beside the pack, <pack>/../peanuts (the app's packs/peanuts for a pack
-     *  the app owns, <title ID>-work/peanuts for one beside the dump); without a pack, beside the dump */
-    static File companionRoot(File pack, File work) {
-        File parent = pack == null ? null : pack.getAbsoluteFile().getParentFile();
-        return new File(parent != null ? parent : work, "peanuts");
-    }
-
     private void progress(String step, int percent, String detail) {
         // into the build log when the step or the kind of detail changes, or every 5 % of the bar (the counts in a detail change every second)
         // (the import's detail names the part it reads, base and update in turns: only its 5 % steps)
@@ -1244,7 +1190,6 @@ public final class BuildService extends Service {
             logBucket = percent / 5;
             BuildLogShare.line(this, logId, "progress " + step + " " + percent + " %: " + detail + " (" + (System.currentTimeMillis() - runStart) / 1000 + " s)");
         }
-        if (afterFailedPrepare && "companion".equals(step)) step = "prepare";   // the queue and the Builds page keep the stop in Prepare, not "Ready, without its companion" (#1442)
         BuildPipeline.queue(this).step(id, step);   // kept for the build card of a game that stops in it
         lastPercent = percent;
         lastDetail = detail;

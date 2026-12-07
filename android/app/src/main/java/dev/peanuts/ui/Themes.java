@@ -45,7 +45,7 @@ public final class Themes {
     static void unlock(Context c, String k) { unlocks(c).edit().putBoolean(k, true).commit(); }
 
     private static volatile String key;
-    /** The application, from ThemeStart: Game art hears of a focused cover where no context is at hand (BottomScreen.focus) */
+    /** The application, from ThemeStart: Game art hears of a focused cover where no context is at hand */
     static volatile Context app;
 
     /** The chosen theme's key (one of {@link #ALL}; an unknown one reads as Classic) */

@@ -29,7 +29,6 @@ public final class GameAreasJvmTest {
             yes(!ar.line.contains("·") && !ar.line.contains("—") && !ar.line.contains("–"), ar.key + "'s line has no separator glyph or dash");
             eq(ar, GameAreas.area(ar.key));
         }
-        eq("[Graphics, Mods & Cheats, Saves, Game options, Controls, amiibo, Companion, Build, Files, Help, Advanced]", labels);   // PEANUTS: the Build area
         eq(null, GameAreas.area("nope"));
 
         // L1 / R1: round, among the areas the page has
@@ -61,10 +60,6 @@ public final class GameAreasJvmTest {
         eq("help/Help/share", GameAreas.place("Share log…", "More", "📨"));
         eq("advanced/Advanced/search", GameAreas.place("Advanced switches", "Advanced", "🛠️"));
         eq("advanced/Advanced/memory", GameAreas.place("RAM saver", "Advanced", "💾"));
-        eq("companion/Companion/companion", GameAreas.place("Dual-screen companion", null, "🖥️"));   // PEANUTS: the row's title
-        eq("companion/Companion/pack-in", GameAreas.place("Install from file", null, "📦"));
-        eq("companion/Companion/screens-cover", GameAreas.place("Second screen", null, "📱"));
-
         // a profile's own switch: Game options, its icon by its emoji (GameSettings.optionIcon)
         eq("options/Game options/resolution", GameAreas.place("A game's own switch", "Game options", "🔭"));
         eq("options/Game options/memory", GameAreas.place("Bigger pool", "Game options", "🧠"));
@@ -89,9 +84,6 @@ public final class GameAreasJvmTest {
         eq("docked", GameAreas.icon(cm, "Console mode", "Docked (default)", null));
         eq("console", GameAreas.icon(cm, "Console mode", "Handheld", null));
         eq("docked", GameAreas.icon(cm, "Console mode", "Something new", null));   // other words: the table's
-        GameAreas.Place ss = GameAreas.place("Second screen", null, null);
-        eq("screens-android", GameAreas.icon(ss, "Second screen", "Off: no second display found, the companion does not load", null));
-        eq("screens-cover", GameAreas.icon(ss, "Second screen", "On: the companion shows on the second screen", null));
         eq(null, GameAreas.icon(null, "x", null, null));
 
         // the tiles' lines

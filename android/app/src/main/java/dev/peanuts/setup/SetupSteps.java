@@ -14,7 +14,7 @@ import java.util.List;
 public final class SetupSteps {
     private SetupSteps() {}
 
-    /** A screen of the setup: its key (kept while the setup is open) and the icon of its explanation on the second screen */
+    /** A screen of the setup: its key (kept while the setup is open) and the icon of its explanation */
     public enum Step {
         WELCOME("welcome", "peanut"), ACCESS("access", "lock"), KEYS("keys", "key"), FIRMWARE("firmware", "driver"), GAMES("games", "folder"), DONE("done", "peanut");
 

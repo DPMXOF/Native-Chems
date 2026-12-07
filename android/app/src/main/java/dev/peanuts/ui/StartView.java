@@ -23,7 +23,7 @@ import dev.nxnative.android.R;
 
 /**
  * A game on its way: its cover in a breathing ring, name, step and a gliding light.
- * Used by the launcher (BottomPanel) and the game's process (GameScreen) with the same layout and a clock-driven animation,
+ * Used by the game's process (GameScreen) with a clock-driven animation,
  * so the hand-over between the two windows does not jump.
  */
 public final class StartView extends FrameLayout implements Choreographer.FrameCallback {
@@ -40,7 +40,7 @@ public final class StartView extends FrameLayout implements Choreographer.FrameC
         int w = cf.screenWidthDp, h = cf.screenHeightDp;
         boolean wide = w >= 600 && w >= h * 1.25f, tall = h >= 340;
         int pad = PUi.dp(c, wide ? 24 : 16);
-        setPadding(pad, pad, pad, pad + (tall ? PUi.dp(c, 56) : 0));   // as BottomPanel's pages
+        setPadding(pad, pad, pad, pad + (tall ? PUi.dp(c, 56) : 0));
         setClipChildren(false);
         setClipToPadding(false);
         LinearLayout col = new LinearLayout(c);

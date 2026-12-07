@@ -109,7 +109,6 @@ public final class GamePagePort {
             g = new Game(titleId.toUpperCase(java.util.Locale.ROOT), t[0], t[1], "");
         }
         dev.peanuts.ui.GamePage.openAt(dev.peanuts.ui.GameAreas.BUILD);
-        dev.peanuts.ui.BottomScreen.page(a);   // off Home: the second screen explains the page, as from a held cover
         a.gameSettings(g);
     }
 

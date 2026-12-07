@@ -32,7 +32,7 @@ import dev.peanuts.ui.LibrarySettings;
 import dev.peanuts.ui.PUi;
 
 /**
- * The Mods section of a game's settings page (GameSettings.build, the Game tab, above Companion; HOOKS.md): one row per installed mod with what it carries
+ * The Mods section of a game's settings page (GameSettings.build, the Game tab; HOOKS.md): one row per installed mod with what it carries
  * (files, cheats, code), a switch (on or off from the game's next start) and a bin (delete, after a question), "Change order" below two or more, then "Install mod…" (a folder or a zip:
  * dev.peanuts.mods.ModImportUi). A game that is not built has one row that says so: a mod is checked against the pack's build IDs when it is installed, and a
  * code mod is built from the pack. Local files only, never a catalog and never a download (DESIGN-MODS.md: a mod is someone else's edit of the game).
@@ -315,7 +315,7 @@ public final class ModsSection {
         FAILED.keySet().removeIf(id -> id.startsWith(prefix));
     }
 
-    /** Builds the rows again from what is on disk (the mods' folders and manifests are small: read here, as the Companion row reads its package) */
+    /** Builds the rows again from what is on disk (the mods' folders and manifests are small: read here) */
     private void render() {
         body.removeAllViews();
         if (home == null) {
@@ -702,7 +702,7 @@ public final class ModsSection {
     /** A mod a port added before mod kits: its download is needed once more, and the new one takes its place (ModImportUi) */
     private void askAgain(dev.peanuts.build.ModKits.Mod of) {
         new AlertDialog.Builder(a).setTitle("Add " + of.name + " again")
-                .setMessage("This " + of.name + " was converted by an earlier Peanuts Native, or copied without its record, so its mod kit cannot update it. Add the download from the mod's own site once more, "
+                .setMessage("This " + of.name + " was converted by an earlier version of this app, or copied without its record, so its mod kit cannot update it. Add the download from the mod's own site once more, "
                         + "its zip or the folder it unpacks to, not a converted copy. The new one takes its place, with the same switch and place in the order.")
                 .setPositiveButton("Add again", dev.peanuts.ui.Feel.confirm((x, w) -> {
                     if (ownInstall) install(); else dev.peanuts.mods.CheatImportUi.add(a, titleId);

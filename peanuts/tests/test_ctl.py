@@ -113,10 +113,6 @@ public final class CtlTest {
                 System.out.print(Json.write(ExitRecord.game(ExitRecord.parse(a[2].replace('|', '\n')), a[1].equals("1"))));
                 break;
             }
-            case "companion_state":   // catalog version against the installed one: (none, none) (none, 1.0.0) (1.0.1, none) (1.0.1, 1.0.1) (1.0.1, 1.0.0)
-                System.out.println(Request.companionState(null, null) + " " + Request.companionState(null, "1.0.0") + " " + Request.companionState("1.0.1", null)
-                        + " " + Request.companionState("1.0.1", "1.0.1") + " " + Request.companionState("1.0.1", "1.0.0"));
-                break;
             default: throw new IllegalArgumentException(a[0]);
         }
     }
@@ -201,40 +197,6 @@ class CtlTest(unittest.TestCase):
         self.assertEqual(self.request('cmd=screens_off', 'on=true'), 'ok screens_off null true null')
         self.assertEqual(self.request('cmd=screens_off', 'on=off'), 'ok screens_off null false null')
         self.assertEqual(self.request('cmd=set', 'key=overlay', 'value=off'), 'ok set null false null')
-
-    def test_the_companion_command(self):   # no screen: the catalog is read and a package installed on the command's own thread
-        self.assertEqual(self.request('cmd=companion', 'do=list'), 'ok companion null false null')
-        self.assertEqual(self.request('cmd=companion', 'do=list', 'title_id=' + TITLE), 'ok companion null false ' + TITLE)
-        self.assertEqual(self.request('cmd=companion', 'do=install', 'title_id=' + TITLE, 'id=c1'), 'ok companion c1 false ' + TITLE)
-        self.assertEqual(self.request('cmd=companion', 'do=UPDATE', 'title_id=' + TITLE.lower()), 'ok companion null false ' + TITLE)
-        self.assertEqual(self.request('cmd=companion', 'do=remove', 'title_id=' + TITLE, 'confirm=true'), 'ok companion null false ' + TITLE)
-        self.assertEqual(self.request('cmd=companion'), 'bad bad_args')                                     # no do
-        self.assertEqual(self.request('cmd=companion', 'do=delete', 'title_id=' + TITLE), 'bad bad_args')    # not one of its words
-        self.assertEqual(self.request('cmd=companion', 'do=install'), 'bad bad_args')                        # which game
-        self.assertEqual(self.request('cmd=companion', 'do=remove', 'title_id=' + TITLE), 'bad needs_confirm')
-        self.assertEqual(self.request('cmd=companion', 'do=remove', 'title_id=' + TITLE, 'confirm=no'), 'bad needs_confirm')
-        self.assertEqual(self.run_cmd('companion_state').split(), ['none', 'installed', 'not_installed', 'installed', 'update'])
-
-    def test_the_companion_command_from_a_file(self):   # Install from file without the picker: the file names its game, title_id with it must be that game
-        f = 'path=/sdcard/Download/010015100B514000-SuperMarioWonderDS-1.0.1.dsmod.zip'
-        self.assertEqual(self.request('cmd=companion', 'do=install', f), 'ok companion null false null')
-        self.assertEqual(self.request('cmd=companion', 'do=install', f, 'title_id=' + TITLE, 'id=f1'), 'ok companion f1 false ' + TITLE)
-        self.assertEqual(self.request('cmd=companion', 'do=install', f, 'confirm=true'), 'ok companion null false null')   # an older version than the installed one
-        self.assertEqual(self.request('cmd=companion', 'do=install', f, 'confirm=maybe'), 'bad bad_args')
-        self.assertEqual(self.request('cmd=companion', 'do=update', f, 'title_id=' + TITLE), 'bad bad_args')               # path is for install only
-        self.assertEqual(self.request('cmd=companion', 'do=remove', f, 'title_id=' + TITLE, 'confirm=true'), 'bad bad_args')
-        self.assertEqual(self.request('cmd=companion', 'do=install', f, 'title_id=12'), 'bad bad_args')
-        cmd = (CTL / 'CompanionCmd.java').read_text(encoding='utf-8')
-        self.assertIn('CompanionImport.install(c, f, f.getName(), id, confirm, null)', cmd)   # the screen's own install, not a second one
-        self.assertIn('new Request.Bad("no_file"', cmd)
-        self.assertIn('new Request.Bad("needs_confirm", e.getMessage() + " Add -e confirm true to install it anyway.")', cmd)
-        doc = (REPO / 'peanuts/docs/CONTROL.md').read_text(encoding='utf-8')
-        self.assertIn('-e cmd companion -e do install -e path ', doc)
-        for code in ('no_file', 'not_companion', 'damaged', 'wrong_title', 'needs_newer_app'):   # CompanionFile.Refused's codes and the file's own
-            self.assertIn(f'| `{code}` |', doc, code)
-        refused = (REPO / 'android/app/src/main/java/dev/peanuts/CompanionFile.java').read_text(encoding='utf-8')
-        for code in ('not_companion', 'damaged', 'wrong_title', 'needs_newer_app'):
-            self.assertIn(f'"{code}"', refused, code)
 
     def test_pages_of_the_status_file(self):
         """The pages Up.pageOf names are the ones CONTROL.md lists, and what it reads of upstream's MainActivity by name is there (a rename shows only as a

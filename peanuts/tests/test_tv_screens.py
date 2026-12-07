@@ -34,31 +34,13 @@ class ScreenRoleJvm(unittest.TestCase):
 class OnlyTheDevicesScreens(unittest.TestCase):
     def test_no_first_other_display_rule_left(self):
         # the old rule (any valid display besides the default one) took a TV for the second screen
-        for rel in ('dev/peanuts/Companion.java', 'dev/peanuts/ui/BottomScreen.java', 'dev/peanuts/Screens.java'):
-            src = read(rel)
-            self.assertNotRegex(src, r'if \(d\.getDisplayId\(\) != own && d\.getDisplayId\(\) != Display\.DEFAULT_DISPLAY && d\.isValid\(\)\) return d;', rel)
+        src = read('dev/peanuts/Screens.java')
+        self.assertNotRegex(src, r'if \(d\.getDisplayId\(\) != own && d\.getDisplayId\(\) != Display\.DEFAULT_DISPLAY && d\.isValid\(\)\) return d;', 'dev/peanuts/Screens.java')
 
-    def test_bottom_screen_and_companion_use_device_screens(self):
-        bottom = read('dev/peanuts/ui/BottomScreen.java')
-        second = bottom[bottom.index('static Display secondDisplay(Activity a)'):]
-        self.assertIn('dev.peanuts.Screens.deviceScreen(a, m, own)', second[:second.index('\n    }')])
+    def test_users_bottom_uses_device_screens(self):
         pages = read('dev/peanuts/users/Bottom.java')   # the second half of Users, the Mii editor, Picture and Who's playing
         pages = pages[pages.index('private static Display second(Activity a, DisplayManager dm)'):]
         self.assertIn('d.isValid() && dev.peanuts.Screens.ownScreen(a, d)) return d;', pages[:pages.index('\n    }')])
-        comp = read('dev/peanuts/Companion.java')
-        has = comp[comp.index('public static boolean hasSecondDisplay'):comp.index('public static void env(')]
-        self.assertIn('Screens.deviceScreen(c, dm, Display.DEFAULT_DISPLAY) != null', has)
-
-    def test_device_screen_is_a_device_role(self):
-        src = read('dev/peanuts/Screens.java')
-        dev = src[src.index('public static Display deviceScreen('):src.index('static Display tv(')]
-        self.assertIn('role(c, d) == ScreenRole.DEVICE', dev)
-        self.assertIn('id != Display.DEFAULT_DISPLAY && id != not', dev)
-        role = src[src.index('static int role(Context c, Display d)'):src.index('private static Method getType')]
-        self.assertIn('if (d.getDisplayId() == Display.DEFAULT_DISPLAY) return ScreenRole.DEVICE;', role)
-        self.assertIn('Display.FLAG_PRIVATE', role)
-        # a copy of the default display (the AYN Odin 2's display 4, #774 and #1049) is left alone, before the role is read
-        self.assertLess(role.index('if (copyOfDefault(c, d, type)) return ScreenRole.NONE;'), role.index('return ScreenRole.of('))
 
     def test_screens_off_covers_only_device_screens(self):
         src = read('dev/peanuts/ui/ScreensOff.java')
@@ -66,58 +48,20 @@ class OnlyTheDevicesScreens(unittest.TestCase):
 
 
 class PlayOnTheTv(unittest.TestCase):
-    def test_tv_first_then_swap_then_plain(self):
+    def test_tv_first_then_plain(self):
         src = read('dev/peanuts/Screens.java')
         start = src[src.index('public static void startGame'):src.index('static boolean startOn')]
-        tv, swap, plain = start.index('PeanutsPrefs.tvPlay(launcher)'), start.index('PeanutsPrefs.swapScreens(launcher)'), start.index('launcher.startActivity(intent);')
-        self.assertLess(tv, swap)
-        self.assertLess(swap, plain)
+        tv, plain = start.index('PeanutsPrefs.tvPlay(launcher)'), start.index('launcher.startActivity(intent);')
+        self.assertLess(tv, plain)
         # a launcher already on a TV (Samsung DeX) starts the game where it is
         self.assertIn("role(launcher, launcher.getDisplay()) != ScreenRole.TV", start)
-        # the game knows it was started on the TV (Companion makes the screen it left black), and the app's icon brings it back there
+        # the game knows it was started on the TV, and the app's icon brings it back there
         self.assertIn('new Intent(intent).putExtra(TV, true), tv.getDisplayId())', start)
         self.assertIn('GameReturn.startedOn(launcher, tv.getDisplayId());', start)
 
     def test_default_follows_the_system(self):
         # David, 2026-11-23: what the system does with a TV comes first (Android's mirror, the AYN firmware turning its screens off); Play on the TV is a choice
         self.assertIn('getBoolean("tv_play", false)', read('dev/peanuts/PeanutsPrefs.java'))
-
-    def test_no_black_screen_over_one_the_system_turned_off(self):
-        comp = read('dev/peanuts/Companion.java')
-        cover = comp[comp.index('private static void cover(Activity game)'):comp.index('private static void toTv(')]
-        self.assertLess(cover.index('builtIn.getState() == Display.STATE_OFF'), cover.index('startScreen(game, decidingGameName)'))
-
-    def test_built_in_screen_black_while_on_the_tv(self):
-        comp = read('dev/peanuts/Companion.java')
-        cover = comp[comp.index('private static void cover(Activity game)'):comp.index('private static void toTv(')]
-        self.assertIn('tvRun && Screens.onTv(game)', cover)
-        self.assertIn('screenPage = false;', cover)
-        # the black screen goes as soon as the TV does, before Android moves the game under it
-        removed = comp[comp.index('public void onDisplayRemoved(int id)'):comp.index('public void onDisplayChanged(int id)')]
-        self.assertLess(removed.index('CompanionScreen.close()'), removed.index('if (id == home) home = Display.INVALID_DISPLAY;'))
-        place = comp[comp.index('private static void place(Activity game)'):comp.index('private static void placeCompanion(')]
-        self.assertIn('cover(game);', place)
-        # a companion takes the black screen's place on a phone
-        show = comp[comp.index('private static void show(Activity game, String gameName, DisplayManager dm)'):comp.index('static Display secondDisplay(')]
-        self.assertIn('screenUp && screenPage', show)
-
-    def test_black_screen_never_takes_the_controller(self):
-        src = (PEANUTS / 'CompanionScreen.java').read_text(encoding='utf-8')
-        content = src[src.index('private void content('):src.index('protected void onNewIntent(')]
-        self.assertIn('FLAG_NOT_FOCUSABLE', content)
-        self.assertIn('Color.BLACK', content)
-
-    def test_only_a_game_with_its_own_task_moves_to_a_tv_that_came(self):
-        comp = read('dev/peanuts/Companion.java')
-        move = comp[comp.index('private static void toTv('):comp.index('/** CompanionScreen is up:')]
-        self.assertLess(move.index('PeanutsPrefs.tvPlay(game)'), move.index('moveHome(game, id)'))
-        self.assertLess(move.index('game.isTaskRoot()'), move.index('moveHome(game, id)'))
-
-    def test_a_tv_already_there_takes_the_game_at_its_start(self):
-        comp = read('dev/peanuts/Companion.java')
-        start = comp[comp.index('public static void start(Activity game, String gameName)'):comp.index('public static void stop()')]
-        self.assertIn('PeanutsPrefs.tvPlay(game) && !Screens.onTv(game) ? Screens.tv(game, home) : null', start)
-        self.assertLess(start.index('cover(game);'), start.index('toTv(game, tv.getDisplayId())'))
 
     def test_hold_never_stopped_before_it_is_in_the_foreground(self):
         # two screen rebuilds in a row (a TV off and another on) stopped it early, and Android ended the game for it
@@ -153,48 +97,6 @@ class PlayOnTheTv(unittest.TestCase):
         self.assertIn('new Group("TV", r("TV and monitors", "tv"))', sections)   # Settings › Screens
         self.assertIn('put(m, "TV and monitors",', read('dev/peanuts/ui/SettingsHelp.java'))
 
-
-class CompanionsWithoutASecondScreen(unittest.TestCase):
-    """#1013: the companion loads on every device; Settings › Screens › Companion on a TV (#1087); the in-game menu's Companion row on one screen"""
-
-    def test_tv_row_stays_system_or_play(self):
-        # TV and monitors is about the game: System or Play on the TV, a tap flips it. Where the companion goes is a switch of its own in Screens
-        src = read('dev/peanuts/ui/LibrarySettings.java')
-        row = src[src.index('tvRow = new PUi.Setting('):]
-        row = row[:row.index('refreshRows();')]
-        self.assertIn('PeanutsPrefs.tvPlay(a, !PeanutsPrefs.tvPlay(a));', row)
-        self.assertNotIn('tvCompanion', row)
-        self.assertIn('new PUi.Setting(a, "", "Companion on a TV", null)', src)
-        self.assertIn('.toggle(a, PeanutsPrefs.tvCompanion(a), (b, on) -> { Feel.toggled(b, on); PeanutsPrefs.tvCompanion(a, on); refreshRows(); });', src)
-        self.assertIn('r("Companion on a TV", "tv-companion")', read('dev/peanuts/ui/SettingsSections.java'))
-        self.assertIn('put(m, "Companion on a TV",', read('dev/peanuts/ui/SettingsHelp.java'))
-        self.assertIn('getBoolean("tv_companion", false)', read('dev/peanuts/PeanutsPrefs.java'))
-
-    def test_companion_goes_to_the_tv_only_while_the_game_is_on_the_device(self):
-        src = read('dev/peanuts/Companion.java')
-        self.assertIn('return PeanutsPrefs.tvCompanion(game) && !PeanutsPrefs.tvPlay(game);', src, 'Play on the TV comes first: the game takes the TV')
-        self.assertIn('Display tv = companionOnTv(game) && !Screens.onTv(game) ? Screens.tv(game, displayOf(game)) : null;', src)
-        show = src[src.index('private static void show('):]
-        self.assertIn('Display d = companionDisplay(game, dm);', show[:show.index('\n    }')])
-        self.assertIn('public static Display second(Activity game, DisplayManager dm) { return secondDisplay(game, dm); }', src, "the bottom screen's menu stays on the device")
-
-    def test_companion_loads_on_every_device_and_installs_by_default_with_a_second_display(self):
-        self.assertIn('return v != null ? v : PHYSICAL;', read('dev/peanuts/settings/CompanionSection.java'))
-        self.assertIn('return of(c).contains(k) ? of(c).getBoolean(k, true) : Companion.hasSecondDisplay(c);', read('dev/peanuts/PeanutsPrefs.java'),
-                      'not chosen: a phone downloads no companion it did not ask for')
-        self.assertNotIn('scrplay', read('dev/peanuts/settings/CompanionSection.java'))
-
-    def test_page_over_the_game_keeps_the_game_running(self):
-        # the runtime does not tick while the game is suspended (rt_thread): over a paused game the page would stand still
-        dlg = read('dev/peanuts/CompanionDialog.java')
-        self.assertNotRegex(dlg, r'pause\(|lifecycle\(')
-        self.assertIn('clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)', dlg)
-        self.assertIn('KeyEvent.KEYCODE_BUTTON_B', dlg)
-        src = read('dev/peanuts/Companion.java')
-        for where in ('public static void away() {', 'public static void stop() {'):
-            body = src[src.index(where):]
-            self.assertIn('closeHere();', body[:body.index('\n    }')], where)
-        self.assertIn('return !hasSecondDisplay(game) && !CompanionSection.secondScreen(game, id).equals(CompanionSection.OFF) && companionInstalled(game, id);', src)
 
 
 if __name__ == '__main__':

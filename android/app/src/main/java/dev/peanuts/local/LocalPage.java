@@ -22,18 +22,15 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import dev.nxnative.android.R;
-import dev.peanuts.ui.BottomPanel;
 import dev.peanuts.ui.Feel;
 import dev.peanuts.ui.Icons;
 import dev.peanuts.ui.PUi;
-import dev.peanuts.ui.Pads;
 
 /**
  * A full-window page of Play together (the canvas' P2 Host a room, P3 and P4 Join a room, P7 a room, P10 Play without Wi-Fi): a window of its own over
  * the game page in the launcher's look (PUi's header with its back button, cards, a card's big buttons), so going back is closing it and the page under
  * it shows again. The controller as the boards show it: the D-pad moves the focus and A presses what has it (PadFocus' frame), B goes back as the
- * system back and the arrow do, X and Y press the page's button that carries them. While a controller is connected the buttons show their face
- * button, as the bottom screen's do (dev.peanuts.ui.Pads, BottomPanel.KeyGlyph). On a wide landscape screen (the AYN Thor's) a page made with two panes
+ * system back and the arrow do, X and Y press the page's button that carries them. On a wide landscape screen (the AYN Thor's) a page made with two panes
  * has them side by side, as T3 and T4 show: the list or the code on the left, a card with the details and the buttons on the right; else one column with
  * the buttons under it.
  */
@@ -44,7 +41,6 @@ final class LocalPage {
     final LinearLayout main;     // the page's column; the left pane when wide
     final LinearLayout side;     // the right pane's card when wide, else main
     final LinearLayout keys;     // the buttons: in the right pane's card when wide, else under the column
-    final boolean pad;           // a controller is connected: the buttons show their face button
     private final LinearLayout root;
     private final ScrollView mainScroll;
     private final SparseArray<View> faces = new SparseArray<>();   // X and Y: the button each presses
@@ -56,7 +52,6 @@ final class LocalPage {
         this.a = a;
         Configuration cf = a.getResources().getConfiguration();
         wide = twoPanes && cf.screenWidthDp >= 600 && cf.screenWidthDp >= cf.screenHeightDp * 1.25f;   // StatsView's rule for a wide landscape screen
-        pad = Pads.connected(a);
         d = new Dialog(a, R.style.Theme_Banana);   // not floating: the whole window, in the launcher's colours
         root = new LinearLayout(a);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -129,7 +124,6 @@ final class LocalPage {
     PUi.Action button(LinearLayout into, String key, CharSequence label, PUi.Kind kind, View.OnClickListener l) {
         PUi.Action b = PUi.action(a, 0, label, kind, l);
         b.setMinimumHeight(PUi.dp(a, 50));
-        face(b, key);
         PUi.add(into, b, 10);
         buttons.add(b);
         if ("X".equals(key)) faces.put(KeyEvent.KEYCODE_BUTTON_X, b);
@@ -139,15 +133,6 @@ final class LocalPage {
 
     /** The page's Back button (B): closes it as going back does */
     PUi.Action backButton(LinearLayout into) { return button(into, "B", "Back", PUi.Kind.TONAL, Feel.button(v -> d.cancel())); }
-
-    /** A key's face on an action, in the colours the bottom screen gives a card's buttons; nothing without a controller */
-    private void face(PUi.Action b, String key) {
-        if (key == null || !pad) return;
-        boolean primary = b.kind == PUi.Kind.PRIMARY;
-        b.icon.setImageDrawable(new BottomPanel.KeyGlyph(a, key, PUi.col(a, primary ? R.color.bn_on_banana : R.color.bn_text),
-                PUi.col(a, primary ? R.color.bn_banana : R.color.bn_tint)));
-        b.icon.setVisibility(View.VISIBLE);
-    }
 
     private boolean key(int code, KeyEvent e) {
         if (code == KeyEvent.KEYCODE_BUTTON_B) {   // as PadFocus.Builder: the press is taken, its release goes back
@@ -176,8 +161,6 @@ final class LocalPage {
      * connected, the positive one has the first focus (unless a text field has it). Call before show()
      */
     static void keys(AlertDialog d) {
-        Context c = d.getContext();
-        boolean pad = Pads.connected(c);
         d.setOnKeyListener((x, code, e) -> {
             if (code != KeyEvent.KEYCODE_BUTTON_B) return false;
             if (e.getAction() == KeyEvent.ACTION_UP && !e.isCanceled()) x.cancel();
@@ -186,16 +169,10 @@ final class LocalPage {
         d.setOnShowListener(x -> {
             Window w = d.getWindow();
             if (w != null) padFocus(w);
-            String[] glyph = {"A", "B"};
             int[] which = {AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE};
             for (int i = 0; i < 2; i++) {
                 Button b = d.getButton(which[i]);
                 if (b == null || b.getVisibility() != View.VISIBLE) continue;
-                if (pad) {
-                    BottomPanel.KeyGlyph g = new BottomPanel.KeyGlyph(c, glyph[i], b.getCurrentTextColor(), PUi.col(c, R.color.bn_card), 20);
-                    b.setCompoundDrawablesRelativeWithIntrinsicBounds(g, null, null, null);
-                    b.setCompoundDrawablePadding(PUi.dp(c, 8));
-                }
                 if (i == 0 && !(d.getCurrentFocus() instanceof android.widget.EditText)) b.requestFocus();   // a name field keeps its focus
             }
         });

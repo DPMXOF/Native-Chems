@@ -12,7 +12,7 @@ import dev.peanuts.local.RoomTxt;
 
 /**
  * Peanuts Local on Home's game card (canvas board T2): its rooms nearby (whether a ready game gets Play together is PlayTogether.offered), from
- * a short browse while its card shows (BottomScreen.rooms). Battery: the browse starts only once the D-pad rests on the cover (REST_MS), ends when the
+ * a short browse while its card shows. Battery: the browse starts only once the D-pad rests on the cover (REST_MS), ends when the
  * card goes (another cover, a dialog, the game, Home left), and lasts BROWSE_MS at most; its line stays until the card goes. Main thread only.
  */
 final class CardRooms {

@@ -26,7 +26,6 @@ import java.util.Set;
 import dev.nxnative.android.CheatsBridge;
 import dev.nxnative.android.R;
 import dev.peanuts.PeanutsPrefs;
-import dev.peanuts.ui.BottomScreen;
 import dev.peanuts.ui.Feel;
 import dev.peanuts.ui.Icons;
 import dev.peanuts.ui.PUi;
@@ -46,7 +45,7 @@ import dev.peanuts.ui.PUi;
  * After a game update: a source with no file for the new version lists the cheats its check data gives there (CheatSources: each found again by the code
  * around it and checked against the code it was made for), the others off with the reason (MncfWords). Its check data is recorded, and made ready for a new
  * version, off the UI thread while the page is open ({@link #prepare}), never at a game start. A moved cheat's details keep it to its own version, and back.
- * On the Thor the bottom screen explains the row the focus is on (BottomScreen.explain): a cheat's kind, what it changes, that it works at once, its source.
+ * A cheat's kind, what it changes, that it works at once, its source.
  * A, Y and X: switch, details, all off. Nothing here reads or writes a save.
  */
 public final class CheatsPage {
@@ -118,7 +117,7 @@ public final class CheatsPage {
         return true;
     }
 
-    /** Home or Settings shows (BottomScreen.home, SettingsPage.lay): the page is closed */
+    /** Home or Settings shows: the page is closed */
     public static void left() { openFor = null; inArea = false; dev.peanuts.settings.ModsSection.listChanged = null; }
 
     /**
@@ -162,7 +161,6 @@ public final class CheatsPage {
     private static void close() {
         openFor = null;
         dev.peanuts.settings.ModsSection.listChanged = null;
-        BottomScreen.explain(owner, null);
         if (again == null) return;
         again.run();
         Activity a = owner;
@@ -352,7 +350,6 @@ public final class CheatsPage {
         if (tab.equals(MODS)) {
             LinearLayout card = PUi.add(content, PUi.listCard(a), 12);   // as the section sat in the Game tab's card
             card.addView(dev.peanuts.settings.ModsSection.view(a, g.titleId, g.name, g.gameDir, g.packDir, false));
-            BottomScreen.explain(a, null);
         } else {
             cheats(a, content, m);
         }
@@ -455,10 +452,9 @@ public final class CheatsPage {
         Game g = m.g;
         LinearLayout first = PUi.add(content, PUi.listCard(a), 12);
         PUi.Setting show = new PUi.Setting(a, "", "Show in the game", null).value("The Cheats and Mods tabs in the quick menu")
-                .toggle(a, PeanutsPrefs.modsTab(a, g.titleId), (b, x) -> { Feel.toggled(b, x); PeanutsPrefs.modsTab(a, g.titleId, x); explainShow(a, x, b); });
+                .toggle(a, PeanutsPrefs.modsTab(a, g.titleId), (b, x) -> { Feel.toggled(b, x); PeanutsPrefs.modsTab(a, g.titleId, x); });
         rowLook(show.view, "controller");
         show.view.setOnClickListener(v -> show.toggle.toggle());
-        explainOnFocus(show.view, () -> explainShow(a, show.toggle.isChecked(), show.toggle));
         first.addView(show.view);
         if (m.build == null) {
             PUi.add(content, note(a, "Cheats are made for one build of the game, and this game's build is not known yet. Prepare the game, then add its cheats."), 12);
@@ -476,7 +472,6 @@ public final class CheatsPage {
             PUi.Setting none = new PUi.Setting(a, "", "No cheats yet", Feel.row(v -> CheatImportUi.add(a, g.titleId)))
                     .value("Add a zip, a text file or a folder with cheats for " + m.versionWords() + " (build " + shortBuild(m.build) + "). Peanuts never downloads any.");
             rowLook(none.view, "folder");
-            explainOnFocus(none.view, () -> BottomScreen.explain(a, null));
             card.addView(none.view);
         }
         PUi.add(content, note(a, "A cheat switches at once in a running game and is kept for the next start. Cheated values are stored when the game saves."), 14);
@@ -501,7 +496,6 @@ public final class CheatsPage {
         rowLook(head.view, mod ? "mods" : "folder");
         String from = s == null ? (app ? "Comes with the app" : "From a mod") : fromWords(s.from);
         head.view.addView(chip(a, enabled ? from : "Off", false), chipLp(a));
-        explainOnFocus(head.view, () -> explainSource(a, m, b, s, name, enabled, otherBuilds));
         card.addView(head.view);
         if (pending) {   // its check data being made ready for this version (prepare)
             android.widget.ProgressBar bar = PUi.progress(a);
@@ -574,12 +568,10 @@ public final class CheatsPage {
         row.addView(sw);
         if (!can) row.setAlpha(0.6f);
         String fromLine = b.movedFrom == null ? from : from + ", made for " + m.versionOf(b.movedFrom);
-        Runnable explain = () -> explainCheat(a, m, c, key, sw.isChecked(), source, fromLine);
         sw.setOnCheckedChangeListener((v, x) -> {
             Feel.toggled(v, x);
             CheatsBridge.on(a, m.g.titleId, key, x);
             if (x) m.on.add(key); else m.on.remove(key);
-            explain.run();
         });
         row.setOnClickListener(v -> { if (can) sw.toggle(); else details(a, m, b, c, source, from); });
         row.setOnKeyListener((v, code, ev) -> {
@@ -589,7 +581,6 @@ public final class CheatsPage {
             return false;
         });
         row.setOnLongClickListener(v -> { details(a, m, b, c, source, from); return true; });
-        explainOnFocus(row, explain);
         return row;
     }
 
@@ -773,69 +764,11 @@ public final class CheatsPage {
 
     // ---- The bottom screen ----
 
-    private static void explainOnFocus(View v, Runnable explain) {
-        v.setOnFocusChangeListener((x, has) -> { if (has) explain.run(); });
-        v.setOnTouchListener((x, ev) -> { if (ev.getAction() == android.view.MotionEvent.ACTION_UP) explain.run(); return false; });
-    }
 
-    private static void explainShow(Activity a, boolean on, android.widget.CompoundButton sw) {
-        BottomScreen.Explain e = new BottomScreen.Explain();
-        e.icon = "controller";
-        e.title = "Show in the game";
-        e.place = "Mods & Cheats";
-        e.text = "The Cheats and Mods tabs of the quick menu, for this game. Off hides them; the cheats you turned on still run.";
-        e.on = on;
-        e.flip = sw::toggle;
-        e.key = "mods-show";
-        BottomScreen.explain(a, e);
-    }
 
-    private static void explainSource(Activity a, Model m, CheatSources.Block b, CheatSources.Source s, String name, boolean enabled, Set<String> other) {
-        BottomScreen.Explain e = new BottomScreen.Explain();
-        e.icon = b != null && b.id.startsWith("mod:") ? "mods" : "folder";
-        e.title = name;
-        e.place = "Mods & Cheats";
-        CheatFile.Parsed p = b == null || b.pending ? null : b.parsed;
-        String t = p == null ? "None of its cheats are for " + m.versionWords() + ": " + count(other.size(), "file") + " for another version."
-                : count(p.switchable(), "cheat") + " for " + m.versionWords() + "." + (p.credits.isEmpty() ? "" : " Credit: " + CheatFile.credit(p) + ".");
-        e.text = t + (enabled ? "" : " It is off: its cheats are not in the game.") + (s != null ? " A tap turns it on or off, or removes it." : "");
-        e.key = "mods-source:" + (b != null ? b.id : s != null ? s.id : name);
-        BottomScreen.explain(a, e);
-    }
 
-    private static void explainCheat(Activity a, Model m, CheatFile.Cheat c, String key, boolean on, String source, String from) {
-        BottomScreen.Explain e = new BottomScreen.Explain();
-        e.key = "mods-cheat:" + key + ":" + on;
-        String fromLine = "From " + source + (from.startsWith("From ") ? ", " + from.substring(5) : "");
-        e.view = ctx -> explainView(ctx, c, on, fromLine);
-        BottomScreen.explain(a, e);
-    }
 
     /** The bottom screen's page of a cheat: its name, its chips, what it changes, where it is from, the buttons */
-    static View explainView(Context c, CheatFile.Cheat ch, boolean on, String fromLine) {
-        LinearLayout box = new LinearLayout(c);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(PUi.dp(c, 22), PUi.dp(c, 20), PUi.dp(c, 22), PUi.dp(c, 20));
-        TextView name = PUi.text(c, ch.name, 24, R.color.bn_text, 800);
-        name.setMaxLines(2);
-        name.setEllipsize(TextUtils.TruncateAt.END);
-        box.addView(name);
-        LinearLayout chips = PUi.row(c);
-        chips.addView(chip(c, ch.kind.label, false));
-        if (ch.holdLabel() != null) chips.addView(chip(c, ch.holdLabel(), true), chipLp(c));
-        if (ch.switchable()) chips.addView(chip(c, on ? "On" : "Works at once", false), chipLp(c));
-        PUi.add(box, chips, 12);
-        TextView d = PUi.text(c, CheatFile.describe(ch), 16, R.color.bn_text, 400);
-        d.setLineSpacing(0, 1.2f);
-        PUi.add(box, d, 12);
-        PUi.add(box, PUi.text(c, fromLine + ".", 14, R.color.bn_text_2, 400), 10);
-        LinearLayout keys = PUi.row(c);
-        if (ch.switchable()) keys.addView(key(c, "A", on ? "Turn off" : "Turn on"));
-        keys.addView(key(c, "Y", "Details"));
-        keys.addView(key(c, "X", "All off"));
-        PUi.add(box, keys, 22);
-        return box;
-    }
 
     private static View key(Context c, String k, String what) {
         LinearLayout l = PUi.row(c);
