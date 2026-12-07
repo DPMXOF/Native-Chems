@@ -602,7 +602,7 @@ public final class GameSheet {
         LinearLayout buttons = PUi.row(a);
         buttons.setGravity(Gravity.CENTER_VERTICAL);
         buttons.addView(PUi.button(a, f.update > 0 ? "Build with update " + updateName(f) : "Build with it", PUi.Kind.TONAL,
-                Haptics.on(Haptics.Word.TICK, v -> importAgain(a, Library.now(), title, null, this::refresh, f, false))), PUi.wrap());
+                Haptics.on(Haptics.Word.TICK, v -> importAgain(a, Library.now(), title, this::refresh, f, false))), PUi.wrap());
         if (!seen) {
             LinearLayout.LayoutParams lp = PUi.wrap();
             lp.setMarginStart(PUi.dp(a, 12));
@@ -1054,7 +1054,7 @@ public final class GameSheet {
                 + "first. Your game files and saves stay as they are.", v -> startBuild(), "build");
         if (nupBase) {
             View again = quietWay("Import again…", "Makes the .nup again from your game files, with the update and DLC chosen above. Asks first, and says what it deletes and keeps.",
-                    v -> importAgain(a, Library.now(), title, null, this::refresh), "pack-in");
+                    v -> importAgain(a, Library.now(), title, this::refresh), "pack-in");
             again.setEnabled(!building);
         }
         // Import pack… before the first build (GitHub issue #44): a pack made on a PC or exported from another phone goes where this Build would put its own
@@ -1275,7 +1275,7 @@ public final class GameSheet {
         Library lib = Library.now();
         if (lib == null) return;
         if (title.status != LibraryScanner.Status.READY && differs(a, title)) {   // the .nup that is there does not hold what was chosen (Rebuild keeps a built game's: Import again is its own step)
-            importAgain(a, lib, title, null, () -> { toTop = true; refresh(); }, null, anyway);
+            importAgain(a, lib, title, () -> { toTop = true; refresh(); }, null, anyway);
             return;
         }
         State s = state();

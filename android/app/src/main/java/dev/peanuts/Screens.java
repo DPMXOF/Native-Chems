@@ -42,7 +42,7 @@ public final class Screens {
         int own = displayOf(launcher);
         Display tv = PeanutsPrefs.tvPlay(launcher) && role(launcher, launcher.getDisplay()) != ScreenRole.TV ? tv(launcher, own) : null;
         if (tv != null && startOn(launcher, new Intent(intent).putExtra(TV, true), tv.getDisplayId())) {
-            Log.i(TAG, "the game starts on the TV or monitor: " + describe(launcher, tv));
+            Log.i(TAG, "the game starts on the TV or monitor: display " + tv.getDisplayId());
             GameReturn.startedOn(launcher, tv.getDisplayId());
             return;
         }
