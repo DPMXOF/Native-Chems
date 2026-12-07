@@ -149,10 +149,15 @@ class AfterAChoice(unittest.TestCase):
                                 r'[^\n]*before = was == null \? null : was\.get\(\);\s*'
                                 r'if \(before != null && o\.isAlive\(\)\) o\.removeOnGlobalFocusChangeListener\(before\);')
 
-    def test_the_bottom_screen_stays_with_the_theme_page(self):
+    def test_the_theme_page_restarts_with_the_theme(self):
         self.assertIn('ThemePage.class.getName()', (self.UI / 'AppScreens.java').read_text(encoding='utf-8'))
         page = (self.UI / 'ThemePage.java').read_text(encoding='utf-8')
-        self.assertRegex(page, r'Themes\.choose\(this, k\);\s*BottomScreen\.restyle\(\);')
+        again = page[page.index('private void again(String k) {'):]
+        again = again[:again.index('\n    }\n')]
+        self.assertIn('Themes.choose(this, k);', again)
+        self.assertIn('startActivity(again);', again)
+        self.assertIn('finish();', again)
+        self.assertIn('overridePendingTransition(in, out);', again, 'the page comes back in the new theme, with a fade')
 
 
 def layered(prefix):
@@ -232,10 +237,6 @@ class GameArtAndPictures(unittest.TestCase):
         page = (self.UI / 'ThemePage.java').read_text(encoding='utf-8')
         self.assertEqual(page.count('r.addView(fileButton(') + page.count('if (custom) r.addView(fileButton('), 3)   # export counts twice
         self.assertIn('Icons.get(this, icon, Icons.Ink.NORMAL)', page)
-
-    def test_game_art_hears_the_focus(self):
-        bottom = (self.UI / 'BottomScreen.java').read_text(encoding='utf-8')
-        self.assertRegex(bottom, r'static void focus\(Card c, BuildInfo b\) \{\s*if \(c != null\) GameArt\.focus\(c\.titleId\);')
 
     def test_pictures_come_back_to_game_options(self):
         lib = (self.UI / 'LibrarySettings.java').read_text(encoding='utf-8')

@@ -39,7 +39,6 @@ class Library(unittest.TestCase):
     def test_views_drawn(self):
         r = self.render
         self.assertIn('view = HomeViews.of(PeanutsPrefs.homeView(a));', r)
-        self.assertIn('dual = BottomScreen.twoScreens(a);', r, 'the one-screen rule asks the bottom screen')
         self.assertIn('else if (HomeViews.shelf(view)) shelf(show);', r)
         self.assertIn('lazyGrid(show.size(), cols, 10, PUi.GAP, 48, i -> compactCell(show.get(i)));', r)
         self.assertIn('lazyGrid(show.size(), cols, named ? 16 : gap, gap, cell, i -> coverCell(show.get(i), cell, named));', r, 'Grid and Covers build their rows as they come near (LazyGrid)')
@@ -55,10 +54,6 @@ class Library(unittest.TestCase):
         facts = method(self.src, 'private void fillFacts(Cover k) {')
         self.assertIn('if (dual) return;   // the bottom screen\'s card has the rest', facts)
         self.assertLess(facts.index('if (dual) return;'), facts.index('TextView pt = playText(e);'), 'the play time and the buttons only on one screen')
-        self.assertIn('static void screensChanged() {', self.src)
-        bs = (UI / 'BottomScreen.java').read_text(encoding='utf-8')
-        self.assertIn('static boolean twoScreens(Activity a) {', bs)
-        self.assertGreaterEqual(bs.count('screensChanged();'), 4, 'the setting, a display that came, went or turned off, a game on the screen')
 
     def test_strip(self):
         shelf = (UI / 'HomeShelf.java').read_text(encoding='utf-8')
