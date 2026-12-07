@@ -1,4 +1,4 @@
-<h1 align="center">Emu Native</h1>
+<h1 align="center">Peanuts Native</h1>
 
 <p align="center">
   Nintendo Switch games running natively on Android dual-screen handhelds, with a live companion on the second screen.
@@ -15,9 +15,9 @@
 </div>
 
 > [!NOTE]
-> Emu Native is in development. The current release is on the [releases page](https://github.com/igawa6/peanuts-native/releases). It is not affiliated with Nintendo.
+> Peanuts Native is in development. The current release is on the [releases page](https://github.com/igawa6/peanuts-native/releases). It is not affiliated with Nintendo.
 
-## Contents <!-- Emu Native -->
+## Contents <!-- PEANUTS -->
 
 [Supported games](#supported-games) | [Features](#features) | [What you need](#what-you-need) | [Getting started](#getting-started) | [Settings](#settings-worth-knowing) | [Companions](#companions) | [FAQ](#faq) | [Contributing](#contributing) | [Credits](#credits-and-license) <!-- PEANUTS -->
 
