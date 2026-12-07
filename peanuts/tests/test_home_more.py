@@ -44,8 +44,8 @@ class Wiring(unittest.TestCase):
         self.render = method(self.lib, 'private void render() {')
 
     def test_glyphs_in_one_place(self):
-        panel = (UI / 'BottomPanel.java').read_text(encoding='utf-8')
-        self.assertIn('this.key = PadGlyphs.shape(Pads.style(c), key);', panel, 'every key glyph asks the pad in use')
+        lib = (UI / 'Library.java').read_text(encoding='utf-8')
+        self.assertIn('this.key = PadGlyphs.shape(Pads.style(c), key);', lib, 'every key glyph asks the pad in use')
         pads = (UI / 'Pads.java').read_text(encoding='utf-8')
         self.assertIn('if (d.isExternal()) return d;', pads, "an external pad before a handheld's own")
         self.assertIn('Pads.watch(a.getApplicationContext(), PADS);', self.lib)
