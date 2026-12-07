@@ -42,7 +42,7 @@ final class ScreensCard {
         @Override public void onDisplayChanged(int id) {}
     };
 
-    /** The kind of this device (DeviceScreens.kind): a second screen, a hinge, a gamepad built in, the screen's sides */
+    /** The kind of this device (DeviceScreens.kind): a hinge, a gamepad built in, the screen's sides */
     static DeviceScreens.Kind kind(Activity a) {
         boolean hinge = a.getPackageManager().hasSystemFeature(PackageManager.FEATURE_SENSOR_HINGE_ANGLE);
         boolean pad = false;
@@ -51,18 +51,14 @@ final class ScreensCard {
             if (d != null && !d.isVirtual() && !d.isExternal() && (d.getSources() & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD) pad = true;
         }
         android.content.res.Configuration c = a.getResources().getConfiguration();
-        return DeviceScreens.kind(dev.peanuts.Companion.hasSecondDisplay(a), hinge, pad, c.smallestScreenWidthDp, Math.max(c.screenWidthDp, c.screenHeightDp));
+        return DeviceScreens.kind(hinge, pad, c.smallestScreenWidthDp, Math.max(c.screenWidthDp, c.screenHeightDp));
     }
 
     /** The settings and the TV as they are now */
     private static DeviceScreens.State state(Activity a) {
         DeviceScreens.State s = new DeviceScreens.State();
-        s.swap = PeanutsPrefs.swapScreens(a);
         s.tv = dev.peanuts.Screens.tvConnected(a);
         s.tvPlay = PeanutsPrefs.tvPlay(a);
-        s.tvCompanion = PeanutsPrefs.tvCompanion(a);
-        s.beside = PeanutsPrefs.beside(a);
-        s.clipOn = dev.peanuts.Screens.clipOn(a);
         return s;
     }
 
@@ -136,12 +132,6 @@ final class ScreensCard {
         tvChip.setVisibility(s.tv ? View.VISIBLE : View.GONE);
     }
 
-    /** The line at the end of Screens about the rows this device does not show; null on a device with a second screen */
-    static View missing(Activity a, DeviceScreens.Kind kind) {
-        String m = DeviceScreens.missing(kind);
-        return m == null ? null : PUi.small(a, m);
-    }
-
     /** The boxes of DeviceScreens.picture, each laid out at its fractions of a picture twice as wide as high */
     private static final class Picture extends ViewGroup {
         private final List<DeviceScreens.Box> boxes = new ArrayList<>();
@@ -204,7 +194,6 @@ final class ScreensCard {
         int fill, stroke, ink;
         switch (b.look) {
             case GAME: fill = PUi.col(c, R.color.bn_tint); stroke = text; ink = text; break;
-            case COMPANION: fill = PUi.col(c, R.color.bn_banana); stroke = PUi.col(c, R.color.bn_banana_deep); ink = PUi.col(c, R.color.bn_on_banana); break;
             case OFF: fill = Color.BLACK; stroke = text2; ink = 0x99FFFFFF; break;
             case NO_TV: fill = Color.TRANSPARENT; stroke = text2; ink = text2; break;
             default: fill = PUi.col(c, R.color.bn_card); stroke = PUi.col(c, R.color.bn_card_stroke); ink = text2; break;   // ANDROID

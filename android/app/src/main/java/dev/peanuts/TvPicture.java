@@ -20,6 +20,8 @@ import android.view.ViewGroup;
  * On the device's own screens the surface follows the window and nothing is asked, as before.
  */
 public final class TvPicture {
+    private static final String TAG = "peanuts";
+
     private TvPicture() {}
 
     /** GameActivity.onCreate and onConfigurationChanged (PEANUTS hooks) */
@@ -36,10 +38,10 @@ public final class TvPicture {
             asked.put(v, now);
             if (size == null) v.getHolder().setSizeFromLayout();
             else v.getHolder().setFixedSize(size[0], size[1]);
-            if (tv || was != null) Log.i(Companion.TAG, "the game's picture: " + (size == null ? "the window's size, " + b.width() + "x" + b.height() : now + " in a " + b.width() + "x" + b.height() + " window")
+            if (tv || was != null) Log.i(TAG, "the game's picture: " + (size == null ? "the window's size, " + b.width() + "x" + b.height() : now + " in a " + b.width() + "x" + b.height() + " window")
                     + (tv ? ", the TV's game mode asked" + (a.getDisplay() != null && a.getDisplay().isMinimalPostProcessingSupported() ? "" : " (it has none)") : ""));
         } catch (RuntimeException e) {
-            Log.w(Companion.TAG, "the game's picture was not fitted to its display: " + e);
+            Log.w(TAG, "the game's picture was not fitted to its display: " + e);
         }
     }
 

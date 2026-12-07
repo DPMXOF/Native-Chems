@@ -140,7 +140,7 @@ final class LibraryScanner {
         saveCache();
         Map<String, Title> titles = group(sources);
         Map<String, String> profiles = Upstream.profiles();
-        Map<String, String> catalogNames = CompanionPort.names(ctx);
+        Map<String, String> catalogNames = java.util.Collections.emptyMap();
         List<Upstream.Entry> list = Upstream.games(ctx);
         for (Title t : titles.values()) {
             // the home folder and what to launch

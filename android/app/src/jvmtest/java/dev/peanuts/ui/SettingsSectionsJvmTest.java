@@ -23,10 +23,9 @@ public final class SettingsSectionsJvmTest {
             labels.add(s.label);
             yes(s.icon != null && !s.icon.isEmpty(), s.key + " has an icon");
             yes(s.line != null && !s.line.isEmpty(), s.key + " has a line under its title");
-            yes(!SettingsSections.summary(s, DeviceScreens.Kind.TWO_SCREENS).equals(s.line), s.key + " has a few words of what it holds (a tablet's tile)");
+            yes(!SettingsSections.summary(s, DeviceScreens.Kind.TABLET).equals(s.line), s.key + " has a few words of what it holds (a tablet's tile)");
             for (DeviceScreens.Kind k : DeviceScreens.Kind.values())   // PEANUTS: only Screens shows the kind of device
                 eq(s.key.equals("screens") ? k.icon : s.icon, SettingsSections.icon(s, k));
-            eq(s.icon, SettingsSections.icon(s, DeviceScreens.Kind.TWO_SCREENS));
         }
         eq("[Library, Console, Graphics, Controls, Screens, Users, App, Help, Developer, About]", labels);
         eq(labels, SettingsSections.names());
@@ -50,7 +49,6 @@ public final class SettingsSectionsJvmTest {
         eq("graphics/Driver", SettingsSections.place("GPU driver", "System"));
         eq("graphics/Picture", SettingsSections.place("Upscaler", "Performance and picture"));
         eq("graphics/Speed", SettingsSections.place("Overlay", "Display"));
-        eq("screens/Second screen", SettingsSections.place("Swap screens", "Library"));
         eq("screens/Display", SettingsSections.place("Keep the screen on while preparing", "System"));
         // PEANUTS: the Xbox button label swap row is removed (owner 2026-11-26)
         eq("users/Users", SettingsSections.place("Users", "System"));
@@ -106,13 +104,6 @@ public final class SettingsSectionsJvmTest {
 
         // icons that show what a row is set to: its value line's first word(s), or its switch
         SettingsSections.Place screens = SettingsSections.place("Bottom screen", null);
-        eq("companion", SettingsSections.icon(screens, "Bottom screen", "On: a second screen shows the game you are on", null));
-        eq("screens-android", SettingsSections.icon(screens, "Bottom screen", "Off: a second screen shows Android's own launcher", null));
-        eq("swap-on", SettingsSections.icon(screens, "Swap screens", "On: games start on the other screen", null));
-        eq("swap-off", SettingsSections.icon(screens, "Swap screens", "Off: games start on this screen", null));
-        eq("swap-off", SettingsSections.icon(SettingsSections.place("Swap screens", null), "Swap screens", "Onward", null));   // a word, not a prefix: the table's icon
-        eq("screens-cover", SettingsSections.icon(screens, "Games without a companion", "The game's cover stays on the second screen", null));
-        eq("screens-android", SettingsSections.icon(screens, "Games without a companion", "Needs Bottom screen on.", null));
         eq("screen-rotate", SettingsSections.icon(screens, "Screen rotation", "Automatic: the game follows the phone's rotation", null));
         eq("screen-landscape", SettingsSections.icon(screens, "Screen rotation", "Landscape: the game window stays horizontal", null));
         eq("awake", SettingsSections.icon(screens, "Keep the screen on while preparing", "While Home shows a game being prepared", true));
@@ -126,18 +117,8 @@ public final class SettingsSectionsJvmTest {
         eq("docked", SettingsSections.icon(mode, "Console mode", "Each game's own (most: Docked)", null));   // PEANUTS: no word of its own: the table's
         eq("upscale", SettingsSections.icon(SettingsSections.place("Upscaler", null), "Upscaler", "FSR", null));   // PEANUTS: a row that does not follow its value
         eq("null", String.valueOf(SettingsSections.icon(SettingsSections.place("Not in the table", null), "Not in the table", "On", null)));
-        yes(SettingsSections.followsValue("Swap screens") && !SettingsSections.followsValue("Upscaler"), "followsValue");
         yes(!SettingsSections.summary(SettingsSections.section("screens"), DeviceScreens.Kind.PHONE).contains("Both"), "one screen: Screens' tile says nothing of two");
-        // PEANUTS: Screens' groups: the second screen's rows, then where the companion goes, the TV, the display
-        eq("[Second screen, Companion, TV, Display, More]", SettingsSections.groupOrder(SettingsSections.section("screens")));
-        eq("screens/Companion", SettingsSections.place("Companion beside the game", null));
-        eq("screens/Companion", SettingsSections.place("Companion on a TV", null));
-        eq("screens/Companion", SettingsSections.place("Dual-screen companions", null));
         eq("screens/TV", SettingsSections.place("TV and monitors", null));
-        eq("beside", SettingsSections.icon(SettingsSections.place("Companion beside the game", null), "Companion beside the game", "On", true));
-        eq("screen-landscape", SettingsSections.icon(SettingsSections.place("Companion beside the game", null), "Companion beside the game", "Off", false));
-        eq("tv-companion", SettingsSections.icon(SettingsSections.place("Companion on a TV", null), "Companion on a TV", "On", true));
-        eq("tv", SettingsSections.icon(SettingsSections.place("Companion on a TV", null), "Companion on a TV", "Off", false));
 
         System.out.println("ok " + n);
     }

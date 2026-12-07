@@ -30,10 +30,10 @@ import dev.peanuts.smooth.SmoothItems;
 
 /**
  * Smooth Experience's start screen (SmoothItems.START_LOG): over the game until its first frame, in place of the log's last lines (GameActivity.tail). The
- * home screen's drifting background, the game's cover and the peanut of PrepareCover on its round card, breathing slowly on the clock of the bottom screen's
- * start page (StartView: the same period and easing on SystemClock.uptimeMillis, the same in every process), so the two screens breathe together. Still under
+ * home screen's drifting background, the game's cover and the peanut of PrepareCover on its round card, breathing slowly on the clock of the
+ * second screen's start page (StartView: the same period and easing on SystemClock.uptimeMillis, the same in every process), so the two screens breathe together. Still under
  * reduced motion. At the first frame it fades out and is GONE and taken out of the window: a view over the SurfaceView costs a GPU-bound game frames (Overlay,
- * issue #34). The bottom screen keeps its start page until then (GameScreen.apply, {@link #waiting}). When the start fails ("CRASH sig=" or "FATAL" in the
+ * issue #34). GameScreen keeps its start page until then (GameScreen.apply, {@link #waiting}). When the start fails ("CRASH sig=" or "FATAL" in the
  * log), the peanut stops and a calm card says so, with Share log and Close.
  * <p>
  * The same screen is Home's layer while a game starts from its cover (LaunchLift): the cover comes out of Home's grid into its place here, by LaunchPose
@@ -91,7 +91,7 @@ public final class StartCover extends FrameLayout implements Choreographer.Frame
         shown = new StartCover(act, act.getIntent().getStringExtra("title_id"), act.getIntent().getStringExtra("name"), Motion.on() ? LaunchLift.from(act.getIntent()) : null, false, true);
         into.addView(shown, Math.min(at, into.getChildCount()), new FrameLayout.LayoutParams(-1, -1));
         log.setVisibility(View.GONE);
-        GameScreen.refresh();   // the bottom screen opened before this (Companion.start): its start page from now on, until the first frame
+        GameScreen.refresh();   // its start page from now on, until the first frame
     }
 
     /** LaunchLift: the start screen as Home's layer, the cover coming out of Home's grid by LaunchPose from the time at; marks: Smooth Experience's start screen comes after it (else only the cover moves) */
@@ -123,7 +123,7 @@ public final class StartCover extends FrameLayout implements Choreographer.Frame
                 s.setVisibility(View.GONE);
                 if (s.getParent() == root) root.removeView(s);
                 if (shown == s) shown = null;
-                GameScreen.refresh();   // the bottom screen leaves its start page with it
+                GameScreen.refresh();   // GameScreen leaves its start page with it
             }).start();
         }
     }
@@ -131,7 +131,7 @@ public final class StartCover extends FrameLayout implements Choreographer.Frame
     /** The log's next look (GameActivity.tail): every 250 ms while the cover waits for the first frame, so it goes with it; else the caller's */
     public static int next(int ms) { return shown != null && !leaving && shown.card == null ? FAST_POLL_MS : ms; }
 
-    /** The cover waits for the game's first frame (the bottom screen shows its start page meanwhile) */
+    /** The cover waits for the game's first frame (GameScreen shows its start page meanwhile) */
     static boolean waiting() { return shown != null && !leaving && shown.card == null; }
 
     /**

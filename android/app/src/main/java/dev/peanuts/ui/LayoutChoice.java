@@ -15,8 +15,8 @@ import dev.peanuts.PeanutsPrefs;
 
 /**
  * How the in-game menus look, picked once by the player: at the first start after the update, and for a new player at the start after the one that ran the
- * first start's setup (one question a start), Home's list shows the layouts as pictures (drawable/pil_layout_*.xml). Two menus (the game menu at the left, the quick menu at the right), One menu at the right, and on a device with
- * a second screen Bottom screen (one menu there), which the focus starts on there. Later (or closing it) keeps the two menus and asks once more at the next
+ * first start's setup (one question a start), Home's list shows the layouts as pictures (drawable/pil_layout_*.xml). Two menus (the game menu at the left, the quick menu at the right) and One menu at the right.
+ * Later (or closing it) keeps the two menus and asks once more at the next
  * start, then no more. The menu's own settings change it later (Layout, dev.nxnative.android.InGamePanel).
  */
 public final class LayoutChoice {
@@ -31,13 +31,12 @@ public final class LayoutChoice {
     /** A card takes no press this soon after the question shows: a button already on its way (an A for Home's list) picks nothing */
     static final long INPUT_DELAY_MS = 600;
 
-    private static final int[] LAYOUTS = {PeanutsPrefs.LAYOUT_TWO, PeanutsPrefs.LAYOUT_RIGHT, PeanutsPrefs.LAYOUT_BOTTOM};
-    private static final String[] PICTURES = {"pil_layout_two", "pil_layout_right", "pil_layout_bottom"};   // Peanuts' res (src/peanuts/res): by name
-    private static final String[] NAMES = {"Two menus", "One menu at the right", "Bottom screen"};   // short: each name fits one line of its card, so the lines under them start level
+    private static final int[] LAYOUTS = {PeanutsPrefs.LAYOUT_TWO, PeanutsPrefs.LAYOUT_RIGHT};
+    private static final String[] PICTURES = {"pil_layout_two", "pil_layout_right"};   // Peanuts' res (src/peanuts/res): by name
+    private static final String[] NAMES = {"Two menus", "One menu at the right"};   // short: each name fits one line of its card, so the lines under them start level
     private static final String[] LINES = {
             "The game menu at the left, the settings at the right.",
-            "Everything in one place over the game.",
-            "The game in full view on top, the menu below."};
+            "Everything in one place over the game."};
 
     /** Whether this start asked (another question waits for the next one) */
     static boolean asking() { return asked; }
@@ -48,8 +47,7 @@ public final class LayoutChoice {
         if (asked || setupRun || a.isFinishing() || PeanutsPrefs.menuLayoutPicked(a) || PeanutsPrefs.menuLayoutAsked(a) >= TIMES) return;
         if (SmallerApp.asking()) return;   // Home's scan asked about the build kits first: one question a start, not two dialogs over each other
         asked = true;
-        boolean second = dev.peanuts.Companion.hasSecondDisplay(a);
-        int count = second ? 3 : 2;
+        int count = LAYOUTS.length;
         float dp = a.getResources().getDisplayMetrics().density;
         boolean wide = a.getResources().getDisplayMetrics().widthPixels > a.getResources().getDisplayMetrics().heightPixels;
 
@@ -74,7 +72,7 @@ public final class LayoutChoice {
         long[] shownAt = {Long.MAX_VALUE};
         for (int i = 0; i < count; i++) {
             int layout = LAYOUTS[i];
-            View card = card(a, dp, i, second && layout == PeanutsPrefs.LAYOUT_BOTTOM);
+            View card = card(a, dp, i);
             card.setOnClickListener(v -> {
                 if (android.os.SystemClock.uptimeMillis() - shownAt[0] < INPUT_DELAY_MS) return;   // an A pressed for Home, not for this question
                 PeanutsPrefs.menuLayoutPick(a, layout);
@@ -105,7 +103,7 @@ public final class LayoutChoice {
         if (d.getWindow() != null) {
             d.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
             int sw = a.getResources().getDisplayMetrics().widthPixels;
-            int w = wide ? Math.min(Math.round(sw * 0.92f), Math.round((count == 3 ? 900 : 640) * dp)) : Math.round(sw * 0.92f);
+            int w = wide ? Math.min(Math.round(sw * 0.92f), Math.round(640 * dp)) : Math.round(sw * 0.92f);
             d.getWindow().setLayout(w, ViewGroup.LayoutParams.WRAP_CONTENT);
         }
         d.setOnShowListener(x -> {   // asked once it shows, not before (a dialog that never showed asks again)
@@ -113,7 +111,7 @@ public final class LayoutChoice {
             PeanutsPrefs.menuLayoutAsked(a, PeanutsPrefs.menuLayoutAsked(a) + 1);
         });
         d.show();
-        View first = made[second ? count - 1 : 0];   // two screens: the bottom screen's; else the first
+        View first = made[0];
         boolean controller = padAttached();   // with a controller the frame shows at once where it starts
         first.post(() -> { if (controller) first.requestFocusFromTouch(); else first.requestFocus(); });
     }
@@ -127,7 +125,7 @@ public final class LayoutChoice {
     }
 
     /** A layout's card: its picture, its name, what it does; the controller's focus as a frame in banana yellow, a touch's ripple */
-    private static View card(Activity a, float dp, int i, boolean twoScreens) {
+    private static View card(Activity a, float dp, int i) {
         LinearLayout c = new LinearLayout(a);
         c.setOrientation(LinearLayout.VERTICAL);
         int p = Math.round(10 * dp);
@@ -146,16 +144,8 @@ public final class LayoutChoice {
         int id = a.getResources().getIdentifier(PICTURES[i], "drawable", a.getPackageName());
         if (id != 0) pic.setImageResource(id);
         pic.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        android.widget.FrameLayout top = new android.widget.FrameLayout(a);   // the picture, with the two screens' badge in its corner
+        android.widget.FrameLayout top = new android.widget.FrameLayout(a);
         top.addView(pic, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        if (twoScreens) {
-            TextView tag = PUi.text(a, "For two screens", 12, R.color.bn_on_banana, 600);
-            int h = Math.round(8 * dp), v = Math.round(3 * dp);
-            tag.setPadding(h, v, h, v);
-            tag.setBackground(PUi.round(PUi.col(a, R.color.bn_banana), 99 * dp, 0, 0));
-            top.addView(tag, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                    android.view.Gravity.TOP | android.view.Gravity.START));
-        }
         c.addView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.round(PICTURE_DP * dp)));   // one box for every picture, so the names line up
         TextView name = PUi.text(a, NAMES[i], 15, R.color.bn_text, 700);
         name.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));

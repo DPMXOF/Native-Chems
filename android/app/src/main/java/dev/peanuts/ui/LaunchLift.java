@@ -59,7 +59,7 @@ public final class LaunchLift {
         armedAt = SystemClock.uptimeMillis();
     }
 
-    /** Whether Home's cover of titleId is about to lift (BottomPanel: the bottom screen's cover grows after the lift, so both land together) */
+    /** Whether Home's cover of titleId is about to lift */
     static boolean armed(String titleId) {
         return armedId != null && armedId.equalsIgnoreCase(titleId) && armedTile.get() != null && SystemClock.uptimeMillis() - armedAt < ARMED_MS;
     }

@@ -29,12 +29,12 @@ import dev.peanuts.local.RoomState;
  * While this device hosts an open Peanuts Local room the notification says so, with the players and the room code (P8, {@link #room}).
  */
 public final class GameHold extends Service {
-    private static final String TAG = Companion.TAG, CHANNEL = "peanuts_game";
+    private static final String TAG = "peanuts", CHANNEL = "peanuts_game";
     private static final int NOTE = 7101;
     private static final long ROOM_MS = 1000;   // P8: the notification changes at most once a second (CONTRACT C2 allows two reads)
 
     /**
-     * Companion starts and stops the hold with the game's screen, and Android makes that screen again when the game moves between displays (Recents, a TV that
+     * The game starts and stops the hold with its screen, and Android makes that screen again when the game moves between displays (Recents, a TV that
      * comes or goes). Two moves in a row stopped the service before it had called startForeground, and Android ended the game's process for it
      * (ForegroundServiceDidNotStartInTimeException, seen on the AYN Thor, 2026-11-23, a TV taken off and another put on at once). So a stop that comes before
      * startForeground waits for it (the service then goes by itself, onStartCommand), and a start while one is on its way, or up and not being stopped, starts

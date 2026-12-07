@@ -28,10 +28,10 @@ import dev.peanuts.ui.PUi;
 /**
  * Settings › Users as a part of a page: the console's users as cards with their pictures (up to 8, each with saves of its own), Add a user, the "Who's playing?"
  * setting and the Miis every user shares. It fills a column under the page's own title: Settings' Users section (dev.peanuts.ui.SettingsPage). The top screen browses (the D-pad moves between the cards); the focused user's card with its actions (its picture, Rename, Remove, which user games
- * start with) goes to the page's bottom screen through a {@link Sink}.
+ * start with) goes below the rows through a {@link Sink}.
  */
 public final class UsersPage {
-    /** Where the focused user's card goes: the page's bottom screen (a Bottom, or Settings' own); key is the same while it shows the same user */
+    /** Where the focused user's card goes: below the rows (Settings' own); key is the same while it shows the same user */
     public interface Sink { void show(String key, Bottom.Builder card); }
 
     private final Activity a;
@@ -58,7 +58,7 @@ public final class UsersPage {
     }
 
     /**
-     * Settings' Users section (dev.peanuts.ui.SettingsPage): the focused user's card on the launcher's bottom screen (BottomScreen.explain, a view of its own), and
+     * Settings' Users section (dev.peanuts.ui.SettingsPage): the focused user's card below the rows, and
      * the part read again when the window has the focus back (after the picture page, a rename or the editor), since Settings builds its column only once
      */
     public static UsersPage fill(Activity a, LinearLayout col, boolean wide) { return fill(a, col, wide, (View) null); }
@@ -68,18 +68,10 @@ public final class UsersPage {
         LinearLayout below = new LinearLayout(a);   // a phone or a tablet with one screen (or the bottom screen off): the user's card below the rows
         below.setOrientation(LinearLayout.VERTICAL);
         UsersPage p = new UsersPage(a, col, wide, (key, card) -> {
-            if (!Bottom.onSecondScreen(a)) {
-                below.removeAllViews();
-                View v = card.build(a);
-                v.setPadding(0, 0, 0, 0);   // in the page's own column, as wide as the rows above (the bottom screen's margin is its own)
-                below.addView(v);
-                return;
-            }
             below.removeAllViews();
-            dev.peanuts.ui.BottomScreen.Explain e = new dev.peanuts.ui.BottomScreen.Explain();
-            e.key = key;
-            e.view = card::build;
-            dev.peanuts.ui.BottomScreen.explain(a, e);
+            View v = card.build(a);
+            v.setPadding(0, 0, 0, 0);   // in the page's own column, as wide as the rows above
+            below.addView(v);
         });
         p.below = below;
         p.tail = tail;
@@ -222,7 +214,7 @@ public final class UsersPage {
      */
     static int saves(Context c, String uid) { return dev.nxnative.android.UserSaves.of(c, uid).size(); }
 
-    // ---- The bottom screen: the focused user ----
+    // ---- The focused user ----
 
     private View actions(Context c) {
         UsersPort.User u = find(focused);

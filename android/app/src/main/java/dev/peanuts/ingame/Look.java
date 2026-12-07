@@ -75,13 +75,13 @@ public final class Look {
 
     // ---- Motion: calm, no overshoot. In with a long deceleration, out a little quicker, accelerating ----
     public static final int OPEN_MS = 240, CLOSE_MS = 180, TAB_OUT_MS = 60, TAB_IN_MS = 100, BLOCK_MS = 160;
-    /** The bottom screen's menu: up from the bottom edge, back down */
+    /** The in-game menu: up from the bottom edge, back down */
     public static final int UP_MS = 280, DOWN_MS = 220;
     public static final Interpolator OUT = new PathInterpolator(0.2f, 0f, 0f, 1f), IN = new PathInterpolator(0.3f, 0f, 1f, 1f);
 
     /**
-     * A global focus listener that stays with v from window to window. One added while v has no window is kept by the first window it joins only: the bottom
-     * screen's menu goes into a new window (BottomScreen) at each opening, and from the second opening its focus frame, the rail's tab switching and the
+     * A global focus listener that stays with v from window to window. One added while v has no window is kept by the first window it joins only: a menu
+     * in a window of its own goes into a new window at each opening, and from the second opening its focus frame, the rail's tab switching and the
      * focus ticks were gone. Here it is taken off the window v leaves and put on each window v joins
      */
     public static void focusListener(android.view.View v, android.view.ViewTreeObserver.OnGlobalFocusChangeListener l) {

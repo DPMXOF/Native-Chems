@@ -1,4 +1,4 @@
-// PEANUTS: GitHubText and CompanionNotes on the JVM (peanuts/tests/test_github_text.py); prints "ok <n>" or throws
+// PEANUTS: GitHubText on the JVM (peanuts/tests/test_github_text.py); prints "ok <n>" or throws
 package dev.peanuts.ui;
 
 import java.util.List;
@@ -22,7 +22,6 @@ public final class GitHubTextJvmTest {
 
     public static void main(String[] a) throws java.io.IOException {
         text();
-        companion();
         release();
         hostile();
         if (a.length > 0) real(new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(a[0])), java.nio.charset.StandardCharsets.UTF_8));
@@ -98,47 +97,6 @@ public final class GitHubTextJvmTest {
         eq(140, GitHubText.plain("x".repeat(300)).length());
         eq("", GitHubText.plain((String) null));
     }
-
-    private static void companion() {
-        String mk = "Mario Kart 8 Deluxe (0100152000022000), game version 4.0.1, 4.0.0 or 3.0.3 (CTGP-DX v1.1.1 on 3.0.3).\n\n"
-                + "- Adds game version 4.0.1. Until now a 4.0.1 install showed the wrong-version card. Thanks to AntonyKor for the port.\n"
-                + "- Everything else is unchanged from 1.0.0.\n\n"
-                + "Install: in Eden Duo, long-press the game, open **Add-ons**, choose **Install**, and select this file (do not rename it). Requires Eden Duo 1.0.1 or newer.\n\n"
-                + "SHA-256: e98e16e2494ab5da4c081643527c98b84f857ce2c9cb8a82e91f1364d673c8a1\n";
-        eq("4.0.1, 4.0.0 or 3.0.3 (CTGP-DX v1.1.1 on 3.0.3)", CompanionNotes.gameVersion(mk));
-        eq("- Adds game version 4.0.1. Until now a 4.0.1 install showed the wrong-version card. Thanks to AntonyKor for the port.\n- Everything else is unchanged from 1.0.0.",
-                CompanionNotes.body(mk));
-        eq("Adds game version 4.0.1. Until now a 4.0.1 install showed the wrong-version card. Thanks to AntonyKor for the port.", CompanionNotes.summary(mk));
-
-        // the game sentence followed by a credit; an install paragraph that says one more thing
-        String sword = "Pokémon Sword (`0100ABF008968000`), game version 1.3.2, with Isle of Armor and Crown Tundra. By igawa6.\n\nFixes:\n\n- The battle page no longer drops back to the map.\n\n"
-                + "Install over 1.0.1: in Eden Duo, long-press the game, open **Add-ons**, choose **Install**, and select this file (don't rename it). Requires Eden Duo 1.3.2.2 or newer "
-                + "(runtime 22); Korean and Chinese need Eden Duo 1.3.3. This package is for Pokémon Sword only; Pokémon Shield has its own package.\n\nSHA-256: "
-                + "7ebdc4be0c974788359e0fc4793dc0d1cfafe97e5529a5a0909da8be9d574f2b\n";
-        eq("1.3.2, with Isle of Armor and Crown Tundra", CompanionNotes.gameVersion(sword));
-        eq("By igawa6.\n\nFixes:\n\n- The battle page no longer drops back to the map.\n\nThis package is for Pokémon Sword only; Pokémon Shield has its own package.", CompanionNotes.body(sword));
-
-        // a credit before the game sentence; steps over two lines; a checksum in code
-        String octo = "By igawa6, commissioned by TwoBitSprite (https://ko-fi.com/W7W1DAK7T) — thank you! Octopath Traveler 0 (`01005270232F2000`), Switch update **1.0.5**.\n\n"
-                + "First release.\n\nInstall: in Eden Duo, long-press the game, open **Add-ons**, choose **Install**, and select the\n.dsmod.zip file without renaming it. "
-                + "Requires Eden Duo **1.3.2 or newer** (runtime 22).\n\nSHA-256: `8248a934d0fa32fd6161fc5cbff0de0aa7bddb637482d99dcb2d6264a809c311`";
-        eq("1.0.5", CompanionNotes.gameVersion(octo));
-        eq("By igawa6, commissioned by TwoBitSprite (https://ko-fi.com/W7W1DAK7T) — thank you!\n\nFirst release.", CompanionNotes.body(octo));
-
-        // a full stop in the name, a base game, arrows in the steps, notes without a game sentence
-        eq("1.2.1", CompanionNotes.gameVersion("Super Mario Bros. Wonder (010015100B514000), game version 1.2.1.\n\nText"));
-        eq("Text", CompanionNotes.body("Super Mario Bros. Wonder (010015100B514000), game version 1.2.1.\n\nText"));
-        eq("1.0.0", CompanionNotes.gameVersion("Persona 3 Portable (0100DCD01525A000), base game 1.0.0.\n\nThree fixes after 1.0.0."));
-        eq("Brilliant Diamond has its own package.", CompanionNotes.body("Install over 1.0.1: in Eden Duo, long-press the game → **Add-ons** → **Install**, and pick this file "
-                + "(don't rename it). Requires Eden Duo 1.2.1 or newer. Brilliant Diamond has its own package."));
-        String changelog = "- Fixes a display regression shared with Eden Duo.\n- Improves frame pacing.";
-        eq(changelog, CompanionNotes.body(changelog));
-        eq("", CompanionNotes.gameVersion("Encounter tables and battle icons are now read from your game files."));
-        eq("Encounter tables and battle icons are now read from your game files.", CompanionNotes.body("Encounter tables and battle icons are now read from your game files."));
-        eq("", CompanionNotes.body(null));
-        eq("", CompanionNotes.gameVersion(null));
-    }
-
     private static String release(String md) { return GitHubText.outline(GitHubText.parseRelease(md)); }
 
     /** The app's own release notes: pictures in their place, tables, folded sections, quotes, nested lists */

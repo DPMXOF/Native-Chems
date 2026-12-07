@@ -17,11 +17,11 @@ import java.util.Map;
 public final class GameAreas {
     private GameAreas() {}
 
-    public static final String GRAPHICS = "graphics", MODS = "mods", SAVES = "saves", OPTIONS = "options", CONTROLS = "controls", COMPANION = "companion",
+    public static final String GRAPHICS = "graphics", MODS = "mods", SAVES = "saves", OPTIONS = "options", CONTROLS = "controls",
             BUILD = "build", FILES = "files", HELP = "help", ADVANCED = "advanced", AMIIBO = "amiibo";
     public static final String MORE = "More";
 
-    /** One area: its key, its label on its tile and over its page, its Peanuts icon, and the line the bottom screen and a phone's page show under its name */
+    /** One area: its key, its label on its tile and over its page, its Peanuts icon, and the line a phone's page shows under its name */
     public static final class Area {
         public final String key, label, icon, line;
         Area(String key, String label, String icon, String line) { this.key = key; this.label = label; this.icon = icon; this.line = line; }
@@ -35,7 +35,6 @@ public final class GameAreas {
             new Area(OPTIONS, "Game options", "game", "The game's own switches and its language. Most apply from the next start."),
             new Area(CONTROLS, "Controls", "controller", "Rumble, buttons and motion for this game. What is not set here follows Settings."),
             new Area(AMIIBO, "amiibo", "amiibo", "Your amiibo and every one this game uses: what each does here, the game's data on it, and Import."),
-            new Area(COMPANION, "Companion", "companion", "The second screen's page made for this game, and what that screen shows while it runs."),
             new Area(BUILD, "Build", "build", "Makes the game from your files: the base, its update and DLC, where it goes and how long it takes."),
             new Area(FILES, "Files", "storage", "The game's files, its pack, its folders and its shortcut."),
             new Area(HELP, "Help", "info", "Your play time, the newest log for a bug report, and the game's details."),
@@ -79,7 +78,6 @@ public final class GameAreas {
         group(OPTIONS, "Game options", "Switch 2 Edition", "cartridge", "Full vegetation", "leaf", "Hidden layers off", "layers", "Cheats", "mods",
                 "Cheat files", "folder", "Link Play", "link", "Game language", "language", "Time of day", "sun", "amiibo", "amiibo");
         group(CONTROLS, "Controls", "Rumble", "rumble", "Button mapping", "buttons", "Motion sensitivity", "aim");
-        group(COMPANION, "Companion", "Dual-screen companion", "companion", "Install from file", "pack-in", "Second screen", "screens-cover");
         group(SAVES, "Saves", "Back up saves", "save-up", "Restore saves", "history", "Import save", "save-down", "Copy to another user", "users",
                 "Delete save data", "trash");
         group(BUILD, "Prepare", "Prepare again", "prism", "Preparing", "hourglass");
@@ -96,7 +94,6 @@ public final class GameAreas {
         for (String h : new String[] {"picture", "speed"}) HEADINGS.put(h, GRAPHICS);
         for (String h : new String[] {"game options", "mods & cheats", "mods"}) HEADINGS.put(h, OPTIONS);
         HEADINGS.put("controls", CONTROLS);
-        HEADINGS.put("companion", COMPANION);
         HEADINGS.put("advanced", ADVANCED);
         HEADINGS.put("whose save", SAVES);
         HEADINGS.put("saves", SAVES);
@@ -137,8 +134,7 @@ public final class GameAreas {
      * with a switch has "on" and "off". The table's icon stays when the value says something else
      */
     static final String[][] BY_VALUE = {
-            {"Console mode", "Docked", "docked", "Handheld", "console"},
-            {"Second screen", "On", "screens-cover", "Off", "screens-android"}};
+            {"Console mode", "Docked", "docked", "Handheld", "console"}};
 
     /** The icon of a row as it is set now: by its value or its switch where the row's icon follows them, else the table's (null: keep the emoji) */
     public static String icon(Place p, String title, CharSequence value, Boolean on) {

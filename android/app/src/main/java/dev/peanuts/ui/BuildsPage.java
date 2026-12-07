@@ -43,8 +43,7 @@ import java.util.Map;
  * <li>History: the builds that ended on this device (BuildHistory), by day, each ready one with its time and each stopped one with why in words and what
  *     helps (Retry or Resume, Free up space, Import again with DLC, Try anyway, Share build log, Dismiss).</li>
  * </ul>
- * Its header has Screens off while something builds, and Settings (the build folder is in Settings › Library). The second screen explains what the focus
- * is on. Ways in: Home's Building tab and a building cover, the bottom screen's A, a build's notification, a game's Build area.
+ * Its header has Screens off while something builds, and Settings (the build folder is in Settings › Library). Ways in: Home's Building tab and a building cover, a build's notification, a game's Build area.
  */
 public final class BuildsPage {
     private BuildsPage() {}
@@ -58,7 +57,6 @@ public final class BuildsPage {
     private static Runnable observer;
     private static String shownSig;
     private static final List<View> keyed = new ArrayList<>();
-    private static final Map<View, Runnable> explains = new HashMap<>();
     private static final Map<String, View> rowOf = new HashMap<>();
     private static final Map<View, Runnable> yOf = new HashMap<>();   // what Y does on a card or row (Stop, Remove from queue)
     private static String expanded;   // the History row that shows its why and its buttons (its record's key)
@@ -115,7 +113,6 @@ public final class BuildsPage {
         if (!open) return false;
         owner = a;
         box = content;
-        BottomScreen.page(a);   // off Home: the second screen explains what the focus is on
         render();
         watch();
         dev.peanuts.ctl.Ctl.screen();
@@ -188,7 +185,6 @@ public final class BuildsPage {
         for (Map.Entry<String, View> e : rowOf.entrySet()) if (e.getValue() == had) keep = e.getKey();
         c.removeAllViews();
         keyed.clear();
-        explains.clear();
         rowOf.clear();
         yOf.clear();
         nowPct = nowLeft = nowWait = null;
@@ -203,12 +199,11 @@ public final class BuildsPage {
         String target = keep != null ? keep : focusOn;
         focusOn = null;
         c.post(() -> {
-            if (c.isInTouchMode()) { explainPage(); return; }
+            if (c.isInTouchMode()) return;
             View t = target == null ? null : rowOf.get(target);
             if (t == null) t = rowOf.get("now");
             if (t == null && !keyed.isEmpty()) t = keyed.get(0);
             if (t != null) t.requestFocus();
-            else explainPage();
         });
     }
 
@@ -324,7 +319,7 @@ public final class BuildsPage {
         col.addView(name);
         BuildQueue.Item it = n.mods ? null : q.get(n.id);
         String place = it == null ? "" : q.placeText(it);
-        String sub = n.mods ? "Made in Mods & Cheats, apart from the game's own build" : (place.isEmpty() ? "Building" : place) + (n.companion ? ", the companion installs after it" : "");
+        String sub = n.mods ? "Made in Mods & Cheats, apart from the game's own build" : (place.isEmpty() ? "Building" : place);
         col.addView(PUi.small(a, sub));
         top.addView(col, PUi.weight());
         card.addView(top);
@@ -369,7 +364,6 @@ public final class BuildsPage {
         rowOf.put("now", card);
         rowOf.put(n.titleId.toUpperCase(Locale.ROOT), card);
         PUi.add(c, card, 14);
-        explain(card, () -> explainRunning(a));
         live();
     }
 
@@ -457,8 +451,6 @@ public final class BuildsPage {
         keyed.add(stop);
         rowOf.put("now", go);
         PUi.add(c, card, 14);
-        explain(card, () -> show(a, start("paused", "pause", "The build queue is paused", "Nothing starts until Resume. " + first.name() + " goes on first, where it stopped.", null),
-                keys(new String[] {"A", "Resume"}, new String[] {"B", "Home"})));
     }
 
     /** The queue waits before its next game: why, in words, and that it goes on by itself (Go on anyway for heat) */
@@ -488,7 +480,6 @@ public final class BuildsPage {
         }
         rowOf.put("now", first);
         PUi.add(c, card, 14);
-        explain(card, () -> show(a, start("wait", "hourglass", "Waiting", BuildQueue.waitText(w), null), keys(new String[] {"B", "Home"})));
     }
 
     /** The games that wait, in their order: each with its place and time; A or a tap: Build next, Move up, Move down, Remove from queue, Game page */
@@ -531,11 +522,6 @@ public final class BuildsPage {
             keyed.add(r);
             rowOf.put(i.titleId().toUpperCase(Locale.ROOT), r);
             PUi.add(card, r, k == 0 ? 8 : 2);
-            String before = k == 0 ? (n != null ? n.name : null) : waiting.get(k - 1).name();
-            long t = each.get(k);
-            explain(r, () -> show(a, start("queue:" + i.id, "hourglass", i.name(), (before == null ? "It builds first." : "It builds after " + before + ".") + " It takes "
-                    + BuildTime.about(t).toLowerCase(Locale.ROOT) + ". Build next puts it right after the game that builds now.", place.isEmpty() ? null : "Queued, " + place),
-                    keys(new String[] {"A", "Build next, move or remove"}, new String[] {"Y", "Remove from queue"}, new String[] {"B", "Home"}, new String[] {"L", ""}, new String[] {"R", "Tabs"})));
         }
         LinearLayout foot = PUi.row(a);
         Button all = PUi.button(a, "Build all…", PUi.Kind.QUIET, Haptics.on(Haptics.Word.TICK, v -> Library.buildAll(a)));
@@ -705,8 +691,6 @@ public final class BuildsPage {
         rowOf.put(key, row);
         if (focusOn != null && focusOn.equalsIgnoreCase(r.titleId) && !rowOf.containsKey(r.titleId.toUpperCase(Locale.ROOT))) rowOf.put(r.titleId.toUpperCase(Locale.ROOT), row);
         box.addView(row);
-        explain(row, () -> show(a, start("history:" + key, r.ready() ? "check" : "warning", r.name(), r.ready() ? line + "." : BuildSteps.cause(r.code, r.message),
-                null), keys(new String[] {"A", r.ready() ? "Game page" : open ? "Close" : "What helps"}, new String[] {"B", "Home"}, new String[] {"L", ""}, new String[] {"R", "Tabs"})));
         if (open) {
             LinearLayout more = new LinearLayout(a);
             more.setOrientation(LinearLayout.VERTICAL);
@@ -754,7 +738,7 @@ public final class BuildsPage {
                 if (nup && PeanutsPrefs.addonDirs(a).isEmpty() && !GameSheet.dlcFound(t))
                     main.add(PUi.button(a, "Add a DLC folder", PUi.Kind.TONAL, Haptics.on(Haptics.Word.TICK, v -> LibraryFolders.pick(a, dev.peanuts.folders.FolderKinds.ADDONS, false))));
                 else if (nup && GameSheet.dlcFound(t))
-                    main.add(PUi.button(a, "Import again with DLC", PUi.Kind.TONAL, Haptics.on(Haptics.Word.TICK, v -> GameSheet.importAgain(a, lib, t, CompanionPort.forTitle(Library.catalogNow(), t.titleId), null))));
+                    main.add(PUi.button(a, "Import again with DLC", PUi.Kind.TONAL, Haptics.on(Haptics.Word.TICK, v -> GameSheet.importAgain(a, lib, t, null))));
                 else if (!inArea) main.add(PUi.button(a, "Open the game page", PUi.Kind.TONAL, Haptics.on(Haptics.Word.CLICK, v -> GameSheet.open(a, t.titleId))));
                 main.add(PUi.button(a, "Try anyway", PUi.Kind.SOFT, v -> PUi.confirmDanger(a, "Try anyway?", "This builds " + t.name + " without the shaders that come with its DLC. "
                         + "The base game runs, and what the DLC adds is drawn without them. Import again with DLC makes them later. "
@@ -824,58 +808,5 @@ public final class BuildsPage {
         m.setImageDrawable(PUi.icon(a, R.drawable.ic_more, R.color.bn_text_2));
         m.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         row.addView(m, new LinearLayout.LayoutParams(PUi.dp(a, 22), PUi.dp(a, 22)));
-    }
-
-    // ---- The second screen ----
-
-    private static void explain(View v, Runnable r) {
-        explains.put(v, r);
-        View.OnFocusChangeListener was = v.getOnFocusChangeListener();
-        v.setOnFocusChangeListener((x, f) -> { if (was != null) was.onFocusChange(x, f); if (f) r.run(); });
-        v.setOnTouchListener((x, ev) -> { if (ev.getActionMasked() == android.view.MotionEvent.ACTION_UP) r.run(); return false; });
-    }
-
-    /** The page itself: what builds, what waits, what History holds */
-    private static void explainPage() {
-        Activity a = owner;
-        if (a == null) return;
-        BuildSteps.Now n = BuildSteps.now(a);
-        int waiting = BuildPipeline.queue(a).waiting().size();
-        String text = n != null ? n.name + " builds now" + (waiting == 0 ? "." : waiting == 1 ? ", and 1 game waits." : ", and " + waiting + " games wait.")
-                : waiting > 0 ? waiting + (waiting == 1 ? " game waits." : " games wait.") : "Nothing builds now. History shows the builds that ended.";
-        show(a, start("page", "build", "Builds", text, null), keys(new String[] {"B", "Home"}, new String[] {"L", ""}, new String[] {"R", "Tabs"}));
-    }
-
-    private static void explainRunning(Activity a) {
-        BuildSteps.Now n = BuildSteps.now(a);
-        if (n == null) { explainPage(); return; }
-        String step = n.stage >= 0 ? BuildSteps.NAMES[n.stage] : "Starting";
-        String left = BuildTime.leftWords(n.left);
-        BottomScreen.Explain e = start("running", "build", n.mods ? n.name + " with mods" : n.name, n.mods ? n.detail
-                : step + (n.stagePercent >= 0 ? ", " + n.stagePercent + " % of this step" : "") + ". " + (left.isEmpty() ? "" : left + ". ")
-                + "Before each game the queue waits while the phone is hot, the battery is low or a game runs. It goes on with the screens off.", n.percent + " %");
-        show(a, e, keys(new String[] {"A", "Game page"}, new String[] {"Y", "Stop"}, new String[] {"B", "Home"}, new String[] {"L", ""}, new String[] {"R", "Tabs"}));
-    }
-
-    private static BottomScreen.Explain start(Object key, String icon, String title, String text, CharSequence value) {
-        BottomScreen.Explain e = new BottomScreen.Explain();
-        e.key = "builds:" + key;
-        e.icon = icon;
-        e.title = title;
-        e.place = NOW.equals(tab) ? "Builds, now" : "Builds, history";
-        e.text = text == null ? "" : text;
-        e.value = value;
-        return e;
-    }
-
-    private static List<String[]> keys(String[]... k) {
-        List<String[]> out = new ArrayList<>();
-        for (String[] x : k) if (x != null) out.add(x);
-        return out;
-    }
-
-    private static void show(Activity a, BottomScreen.Explain e, List<String[]> keys) {
-        e.keys = keys;
-        BottomScreen.explain(a, e);
     }
 }

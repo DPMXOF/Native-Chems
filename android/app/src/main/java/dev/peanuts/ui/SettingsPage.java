@@ -80,7 +80,6 @@ public final class SettingsPage {
         if (drawer != null) { drawer.dismiss(); drawer = null; }
         places.clear();
         lastFocus.clear();
-        explained = null;
         buildTag = null;
         Map<String, Map<String, List<Item>>> placed = new LinkedHashMap<>();
         Map<String, List<Item>> loose = new HashMap<>();   // whole cards (About), by section
@@ -111,7 +110,7 @@ public final class SettingsPage {
             if (pane != content) return;
             for (View e : entries) if (e.isSelected()) { e.requestFocus(); break; }
         });
-        bottom(a, content);
+        watchFocus(a);
     }
 
     /**
@@ -136,10 +135,8 @@ public final class SettingsPage {
         drawer = null;
         search = null;
         owner = null;
-        focusWatched = null;
         pane = null;
         hubPage = null;
-        explained = null;
         buildTag = null;
         pages.clear();
         entries.clear();
@@ -192,7 +189,6 @@ public final class SettingsPage {
         }
         if (pane.getParent() instanceof ScrollView) ((ScrollView) pane.getParent()).scrollTo(0, 0);
         if (animate) Motion.enterPage(hubPage, 1);
-        explained = null;
         if (animate && !pane.isInTouchMode()) pane.post(() -> {   // a controller: on the tile of the section it came from
             for (int i = 0; i < hubPage.getChildCount(); i++) {
                 View f = tileOf(hubPage.getChildAt(i), current);
@@ -461,8 +457,6 @@ public final class SettingsPage {
         if (screens) PUi.add(col, ScreensCard.card(a, kind, paneDp(a) >= 520), 14);
         boolean first = cards(a, s, groups, col, !screens, java.util.Collections.emptyList());
         for (Item it : loose) PUi.add(col, it.view, first ? 14 : 18);
-        View missing = screens ? ScreensCard.missing(a, kind) : null;   // the second screen's rows a device without one leaves out, named
-        if (missing != null) PUi.add(col, missing, 18);
         return col;
     }
 
@@ -532,7 +526,6 @@ public final class SettingsPage {
         for (View e : entries) style(e, e.getTag() instanceof Entry && key.equals(((Entry) e.getTag()).key));
         if (changed && pane.getParent() instanceof ScrollView) ((ScrollView) pane.getParent()).scrollTo(0, 0);
         if (animate) Motion.enterPage(page, 1);
-        if (changed) explainSection(key);
         dev.peanuts.ctl.Ctl.screen();
     }
 
@@ -768,9 +761,9 @@ public final class SettingsPage {
     @SuppressWarnings("deprecation")   // MainActivity's own Back (onBackPressed): Settings goes back to Home
     private static void back(Activity a) { a.onBackPressed(); }
 
-    // ---- What the focus is on (formerly explained on the second display) ----
+    // ---- Rows: their titles and places, for their icons ----
 
-    /** A row's title and place, for its explanation */
+    /** A row's title and place */
     private static final class Explained {
         final String title;
         final SettingsSections.Place place;
@@ -778,50 +771,35 @@ public final class SettingsPage {
     }
 
     private static final Map<View, Explained> places = new HashMap<>();   // the rows of this lay(), by their view
-    private static View explained;                                           // the row the second display explains now
-    private static boolean explainedOn;                                      // its switch's state when it was explained
     private static Activity focusWatched;
     private static final android.os.Handler UI = new android.os.Handler(android.os.Looper.getMainLooper());
 
     /**
-     * The second display follows Settings: the section that shows, or the row the D-pad is on (or that was tapped), with what it does, its value now and the
-     * app default. A row's value that changes (after its dialog, a switch flipped on either screen) updates it in place. Leaving Settings (Home, Advanced)
-     * gives the display back to its logo
+     * The focus in Settings' window is watched once per activity: where right from the sidebar lands (lastFocus), when the focus moves onto a page
      */
-    private static void bottom(Activity a, LinearLayout content) {
+    private static void watchFocus(Activity a) {
         if (focusWatched != a) {
             focusWatched = a;
             a.getWindow().getDecorView().getViewTreeObserver().addOnGlobalFocusChangeListener((was, now) -> focused(now));
         }
-        for (View row : places.keySet()) watch(row);
-        content.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
-            @Override public void onViewAttachedToWindow(View v) {}
-            @Override public void onViewDetachedFromWindow(View v) {
-                content.removeOnAttachStateChangeListener(this);
-                // Settings left (no new lay): Home, or Advanced over it. The section stays: Back from Advanced builds Settings again on it, and only Home's
-                // build (homeBuilt) puts a tablet's Settings on its tiles again
-                UI.post(() -> { if (pane == content && !content.isAttachedToWindow()) { explained = null; } });
-            }
-        });
-        content.post(() -> { if (pane == content && !focusedRow(a.getCurrentFocus())) explainSection(current); });
     }
 
-    /** A row's value line and switch change its icon and its explanation while it is explained; a tap explains it */
+
+    /** A row's value line and switch change its icon */
     private static void watch(View row) {
         TextView v = value(row);
         if (v != null) v.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence x, int st, int c, int af) {}
             @Override public void onTextChanged(CharSequence x, int st, int b, int c) {}
-            @Override public void afterTextChanged(android.text.Editable x) { rowIcon(row); if (explained == row) explainRow(row); }
+            @Override public void afterTextChanged(android.text.Editable x) { rowIcon(row); }
         });
         android.widget.Switch sw = toggle(row);
         if (sw != null && SettingsSections.followsValue(places.get(row).title)) sw.setForeground(new Watch(() -> rowIcon(row)));   // a switch changes no text
-        row.setOnTouchListener((x, e) -> { if (e.getActionMasked() == android.view.MotionEvent.ACTION_UP) explainRow(row); return false; });
     }
 
     /**
      * A row made after Settings was laid out (Library's folder rows, one for each folder: LibraryFolders), put by its caller into the card its siblings are in:
-     * the measures of the rows beside it, its tile's icon, and its explanation on the second display, as every row of lay() has. Nothing while Settings is not
+     * the measures of the rows beside it and its tile's icon, as every row of lay() has. Nothing while Settings is not
      * laid out (the next lay() takes it as it takes every row)
      */
     static void adopt(View row, String title) {
@@ -833,16 +811,15 @@ public final class SettingsPage {
         watch(row);
     }
 
-    /** A row that was taken out of Settings (a folder removed from the list): no longer explained */
+    /** A row that was taken out of Settings (a folder removed from the list) */
     static void drop(View row) {
         places.remove(row);
         rowIcons.remove(row);
-        if (explained == row) { explained = null; if (owner != null) explainSection(current); }
     }
 
     /**
-     * Draws nothing; tells when the view's state changes (a switch's foreground: it gets the switch's checked state, from a tap, A or the bottom screen
-     * alike), where a CompoundButton takes one listener only and upstream's has it
+     * Draws nothing; tells when the view's state changes (a switch's foreground: it gets the switch's checked state, from a tap or A),
+     * where a CompoundButton takes one listener only and upstream's has it
      */
     private static final class Watch extends Drawable {
         private final Runnable changed;
@@ -863,21 +840,13 @@ public final class SettingsPage {
         @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSPARENT; }
     }
 
-    /** The focus moved in the launcher's window: a row or a section's entry is explained */
+    /** The focus moved in the launcher's window: where right from the sidebar lands, when the focus is on a page */
     private static void focused(View now) {
         if (now == null || pane == null || !pane.isAttachedToWindow()) return;
         LinearLayout page = pages.get(current);
         if (wide && page != null && isIn(now, page)) lastFocus.put(current, now);   // right from the sidebar comes back here
-        focusedRow(now);
     }
 
-    private static boolean focusedRow(View now) {
-        for (View v = now; v != null; v = v.getParent() instanceof View ? (View) v.getParent() : null) {
-            if (places.containsKey(v)) { explainRow(v); return true; }
-            if (v.getTag() instanceof Entry) { explained = null; explainSection(((Entry) v.getTag()).key); return true; }
-        }
-        return false;
-    }
 
     /** The row's value line (Ui.Setting: the second line of its column), or null */
     private static TextView value(View row) {
@@ -894,66 +863,7 @@ public final class SettingsPage {
         return last instanceof android.widget.Switch ? (android.widget.Switch) last : null;
     }
 
-    private static void explainRow(View row) {
-        Activity a = owner;
-        Explained x = places.get(row);
-        if (a == null || x == null) return;
-        BottomScreen.Explain e = new BottomScreen.Explain();
-        e.key = row;
-        e.icon = iconNow(row);
-        e.title = x.title;
-        e.place = SettingsHelp.place(x.place.section);
-        SettingsHelp.Help h = SettingsHelp.of(x.title);
-        e.text = h != null ? h.text : "";
-        e.deflt = h != null ? h.deflt : null;
-        TextView v = value(row);
-        e.value = v != null && v.getVisibility() == View.VISIBLE ? v.getText() : null;
-        android.widget.Switch sw = toggle(row);
-        if (sw != null) {
-            e.on = sw.isChecked();
-            e.flip = () -> { if (sw.isEnabled()) { sw.toggle(); explainRow(row); } };
-            explainedOn = sw.isChecked();
-        }
-        boolean fresh = explained != row;
-        explained = row;
-        if (sw != null && fresh) UI.postDelayed(new Runnable() {   // a switch flipped on the top screen (A, a tap) changes no text: looked at while it is explained
-            @Override public void run() {
-                if (explained != row || !row.isAttachedToWindow()) return;
-                if (sw.isChecked() != explainedOn) explainRow(row);
-                UI.postDelayed(this, 250);
-            }
-        }, 250);
-    }
 
-    /** A section: its line, and each of its rows with its value as it is now */
-    private static void explainSection(String key) {
-        Activity a = owner;
-        SettingsSections.Section s = SettingsSections.section(key);
-        if (a == null || s == null) return;
-        BottomScreen.Explain e = new BottomScreen.Explain();
-        e.key = s.key;
-        e.icon = icon(s);
-        e.title = s.label;
-        if (s.key.equals("about")) e.cracked = Cracked.total(a);   // About: Peanuts cracked, big
-        e.place = "Settings";
-        e.text = s.line;
-        e.rows = new ArrayList<>();
-        LinearLayout page = pages.get(key);
-        if (page != null) for (int i = 0; i < page.getChildCount(); i++) {
-            if (!(page.getChildAt(i) instanceof LinearLayout)) continue;
-            LinearLayout card = (LinearLayout) page.getChildAt(i);
-            for (int k = 0; k < card.getChildCount(); k++) {
-                View r = card.getChildAt(k);
-                Explained x = places.get(r);
-                if (x == null || r.getVisibility() != View.VISIBLE) continue;
-                android.widget.Switch sw = toggle(r);
-                TextView v = value(r);
-                CharSequence shown = sw != null ? (sw.isChecked() ? "On" : "Off") : v != null && v.getVisibility() == View.VISIBLE ? v.getText() : "";
-                e.rows.add(new CharSequence[] {x.title, shown});
-            }
-        }
-        explained = null;
-    }
 
     // ---- One search over every setting ----
 
@@ -1071,7 +981,7 @@ public final class SettingsPage {
         if (hits.isEmpty() && adv.isEmpty()) PUi.add(out, PUi.small(a, "Nothing matches. Try another word, or a word of what the setting does."), 8);
     }
 
-    /** A row found by the search: its section shows, scrolled to the row, the focus on it (a controller) or a calm highlight (touch), and it is explained */
+    /** A row found by the search: its section shows, scrolled to the row, the focus on it (a controller) or a calm highlight (touch) */
     private static void jump(View row) {
         Explained x = places.get(row);
         if (x == null || pane == null) return;
@@ -1084,7 +994,6 @@ public final class SettingsPage {
             sv.smoothScrollTo(0, Math.max(0, r.top - PUi.dp(row.getContext(), 48)));
             if (!row.isInTouchMode()) row.requestFocus();
             else flash(row);
-            explainRow(row);
         });
     }
 

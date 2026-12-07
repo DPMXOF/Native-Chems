@@ -57,9 +57,7 @@ public final class InGamePanel {
     private static boolean fromGame;     // the quick menu was opened from the game menu: B goes back there
     private static boolean padOpened;    // ... with a controller
     private static final java.util.Map<SidePanel, Rail> rails = new java.util.WeakHashMap<>();
-    private static GameRows makingBottom;   // the one menu's Game, while its panel is made (frame)
-    private static SidePanel bottomPanel;   // the menu on the bottom screen: a second quick menu, Game first on its rail
-    private static dev.peanuts.ingame.BottomScreen bottomScreen;
+    private static GameRows makingOne;   // the one menu's Game, while its panel is made (frame)
     private static int shownTab = -1;    // the tab the quick menu's rows show (a new one fades in)
 
     // ---- GameActivity ----
@@ -95,16 +93,6 @@ public final class InGamePanel {
         menu.items(rows, stop);
         menuRows = rows;
         menuStop = stop;
-        a.registerActivityLifecycleCallbacks(new android.app.Application.ActivityLifecycleCallbacks() {   // the game leaves the screen: the bottom one is given back
-            @Override public void onActivityPaused(Activity x) { if (x == a && panelOf == panel) closeBottom(true); }
-            @Override public void onActivityCreated(Activity x, android.os.Bundle b) {}
-            @Override public void onActivityStarted(Activity x) {}
-            @Override public void onActivityResumed(Activity x) {}
-            @Override public void onActivityStopped(Activity x) {}
-            @Override public void onActivitySaveInstanceState(Activity x, android.os.Bundle b) {}
-            @Override public void onActivityDestroyed(Activity x) { if (x == a && panelOf == panel) closeBottom(true); }   // not after a newer screen attached
-        });
-        dev.peanuts.ingame.BottomMenu.opener = () -> { if (bottomMode(a)) openBottom(a, true, false); };
         // PEANUTS begin: amiibo (#582): the stand watched while the game is in front; its card and the quick menu's amiibo tab (dev.peanuts.amiibo.AmiiboWatch)
         dev.peanuts.amiibo.AmiiboWatch.attach(a, root, new dev.peanuts.amiibo.AmiiboWatch.Host() {
             @Override public boolean menuOpen() { SidePanel p = panel(a); return one() != null || p != null && p.isOpen() || menu != null && menu.isOpen(); }
@@ -173,17 +161,16 @@ public final class InGamePanel {
     }
 
     /**
-     * A screen made again while the game runs (GameActivity recreated): everything the last one made goes, its bottom screen's window first. A backup still
+     * A screen made again while the game runs (GameActivity recreated): everything the last one made goes. A backup still
      * running (backingUp) is left to end on its own, so a second one cannot start beside it
      */
     private static void reset() {
-        closeBottom(true);
         if (holdRun != null) UI.removeCallbacks(holdRun);
         if (backRun != null) UI.removeCallbacks(backRun);
         release();
         menu = null; panelOf = null; backupRow = null; quickRow = null; menuRows = null; menuStop = null;
-        rightPanel = null; bottomPanel = null; bottomScreen = null; topDim = null; rightRows = null; gameRows = null; cover = null; version = null;
-        fromGame = false; padOpened = false; homeHeld = false; bottomKeys = false; backDown = false; backHeld = false; shownTab = -1; quickKey = -1; layoutMode = -1;
+        rightPanel = null; rightRows = null; gameRows = null; cover = null; version = null;
+        fromGame = false; padOpened = false; homeHeld = false; backDown = false; backHeld = false; shownTab = -1; quickKey = -1; layoutMode = -1;
         stickDir = PadPanel.NONE;
         taken.clear();
     }
@@ -413,11 +400,8 @@ public final class InGamePanel {
         SidePanel shown = shownPanel(a);
         if (shown != null && gamepad && down && e.getRepeatCount() == 0 && k == keys(a)[0]) dev.peanuts.ui.MenuFeel.select(shown.findFocus());   // A in the quick menu
         SidePanel o = one();
-        if (gamepad && o != null && k != KeyEvent.KEYCODE_BACK) {   // the one menu (at the right or on the bottom screen): L and R over Game and the tabs
+        if (gamepad && o != null && k != KeyEvent.KEYCODE_BACK) {   // the one menu at the right: L and R over Game and the tabs
             if (down) taken.add(k); else if (up) taken.remove(k);
-            // The bottom screen's window never has the keys' focus, so it does not hear that a key left touch mode: it leaves it here, or the focus would
-            // move without its frame (SidePanel.focusMoved draws none in touch mode)
-            if (down && o == bottomPanel) bottomKeys = true;   // keys drive it now: SidePanel takes it as out of touch mode (keyDriven)
             if (down && o.isInTouchMode()) { View f = o.findFocus(); if (f != null) f.requestFocusFromTouch(); }
             Rail r = rails.get(o);
             if ((k == KeyEvent.KEYCODE_BUTTON_L1 || k == KeyEvent.KEYCODE_BUTTON_R1) && r != null) { if (down && e.getRepeatCount() == 0) r.step(k == KeyEvent.KEYCODE_BUTTON_L1 ? -1 : 1); return true; }
@@ -575,7 +559,7 @@ public final class InGamePanel {
 
     /** SidePanel's constructor: its sheet as rail | (header over rows) */
     static void frame(SidePanel p, LinearLayout sheet, LinearLayout tabs, ScrollView rows) {
-        rails.put(p, new Rail(p.getContext(), sheet, tabs, rows, () -> panelBack(p), makingBottom));
+        rails.put(p, new Rail(p.getContext(), sheet, tabs, rows, () -> panelBack(p), makingOne));
         // Each step of the controller's focus in the quick menu: the fine tick (and the menu sound when on); a touch moves no focus
         Look.focusListener(p, (old, now) -> {
             if (now == null || !p.isOpen() || p.isInTouchMode() || !within(now, sheet)) return;
@@ -611,15 +595,6 @@ public final class InGamePanel {
         dev.peanuts.ui.MenuFeel.open(sheet);
         View scrim = p.getChildAt(0);
         sheet.animate().cancel();
-        if (p == bottomPanel) {   // up from the bottom edge, decelerating; the live stats behind it dim, and the game on the top screen a little
-            bottomSheet(p, sheet);
-            if (p.getContext() instanceof Activity) dimTop((Activity) p.getContext(), true);
-            sheet.setTranslationX(0);
-            sheet.setTranslationY(p.getResources().getDisplayMetrics().heightPixels);
-            sheet.animate().translationY(0).setDuration(Look.UP_MS).setInterpolator(Look.OUT).withLayer().start();
-            if (scrim != null && scrim != sheet) { scrim.animate().cancel(); scrim.setAlpha(0f); scrim.animate().alpha(1f).setDuration(Look.UP_MS).setInterpolator(Look.OUT).start(); }
-            return;
-        }
         sheet.setTranslationX(sheet.getLayoutParams().width);
         sheet.animate().translationX(0).setDuration(Look.OPEN_MS).setInterpolator(Look.OUT).withLayer().start();
         if (scrim != null && scrim != sheet) { scrim.animate().cancel(); scrim.setAlpha(0f); scrim.animate().alpha(1f).setDuration(Look.OPEN_MS).setInterpolator(Look.OUT).start(); }
@@ -631,19 +606,13 @@ public final class InGamePanel {
         dev.peanuts.ui.MenuFeel.back(sheet);
         View scrim = p.getChildAt(0);
         sheet.animate().cancel();
-        if (p == bottomPanel) {   // back down, accelerating; then the window goes and the screen is given back
-            if (p.getContext() instanceof Activity) dimTop((Activity) p.getContext(), false);
-            sheet.animate().translationY(Math.max(sheet.getHeight(), 1)).setDuration(Look.DOWN_MS).setInterpolator(Look.IN).withLayer().withEndAction(() -> { end.run(); closeBottom(false); }).start();
-            if (scrim != null && scrim != sheet) scrim.animate().alpha(0f).setDuration(Look.DOWN_MS).setInterpolator(Look.IN).start();
-            return;
-        }
         sheet.animate().translationX(sheet.getLayoutParams().width).setDuration(Look.CLOSE_MS).setInterpolator(Look.IN).withLayer().withEndAction(end).start();
         if (scrim != null && scrim != sheet) scrim.animate().alpha(0f).setDuration(Look.CLOSE_MS).setInterpolator(Look.IN).start();
     }
 
     /** SidePanel.padKey's back key, the header's back button: back to the game menu when that opened the quick menu, else to the game */
     static void panelBack(SidePanel p) {
-        if (p == bottomPanel || p == rightPanel) { p.close(); return; }
+        if (p == rightPanel) { p.close(); return; }
         boolean back = fromGame;
         fromGame = false;
         p.close();
@@ -659,7 +628,6 @@ public final class InGamePanel {
      */
     static void laid(SidePanel p, LinearLayout box, int tab) {
         String name = tab >= 0 && tab < SidePanel.TAB_NAMES.length ? SidePanel.TAB_NAMES[tab] : "";
-        if (p == bottomPanel) bottomSheet(p, p.getChildAt(1));
         if ("General".equals(name)) {
             for (int i = box.getChildCount() - 1; i >= 0; i--) {
                 View v = box.getChildAt(i);
@@ -720,19 +688,18 @@ public final class InGamePanel {
         return h;
     }
 
-    // ---- One menu instead of two (Menu settings › Layout; two menus by default): at the right over the game, or on the bottom screen of a dual-screen
-    // device such as the AYN Thor. Each is a second quick menu (upstream's SidePanel, the same rows) whose rail starts with Game, the game menu's rows ----
+    // ---- One menu instead of two (Menu settings › Layout; two menus by default): at the right over the game. It is a second quick menu (upstream's
+    // SidePanel, the same rows) whose rail starts with Game, the game menu's rows ----
 
     private static SidePanel rightPanel;   // one menu at the right, in the game's window
-    private static GameRows gameRows, rightRows;   // Game on the bottom screen's menu, on the right one
+    private static GameRows gameRows, rightRows;   // Game on the one menu at the right
     private static List<GameMenu.Item> menuRows;   // the game menu's rows and Stop, for Game
     private static GameMenu.Item menuStop;
     private static Bitmap cover;
     private static String version;
 
-    /** The one menu that is open (at the right or on the bottom screen), else null */
+    /** The one menu that is open (at the right), else null */
     private static SidePanel one() {
-        if (bottomPanel != null && bottomPanel.isOpen()) return bottomPanel;
         if (rightPanel != null && rightPanel.isOpen()) return rightPanel;
         return null;
     }
@@ -740,14 +707,11 @@ public final class InGamePanel {
     /** Whether Home, Back and − + open one menu instead of the game menu and the quick menu */
     static boolean oneMode(Activity a) { return dev.peanuts.PeanutsPrefs.menuLayout(a) != dev.peanuts.PeanutsPrefs.LAYOUT_TWO; }
 
-    /** Whether the one menu is the bottom screen's: never now — EMU NATIVE has no second display */
-    static boolean bottomMode(Activity a) { return false; }
-
-    /** Whether the one menu is at the right (that layout, or the bottom screen's without a second display now) */
-    static boolean rightMode(Activity a) { return oneMode(a) && !bottomMode(a); }
+    /** Whether the one menu is at the right */
+    static boolean rightMode(Activity a) { return oneMode(a); }
 
     /** Opens the one menu on Game (onGame) or on the tab shown last; pad: a controller opened it, the focus shows at once */
-    private static void openOne(Activity a, boolean onGame, boolean pad) { if (bottomMode(a)) openBottom(a, onGame, pad); else openRight(a, onGame, pad); }
+    private static void openOne(Activity a, boolean onGame, boolean pad) { openRight(a, onGame, pad); }
 
     /**
      * SidePanel.open: with one menu at the right, what opens the quick menu (the swipe in from the right edge, the on-screen controls' button) opens that
@@ -779,11 +743,11 @@ public final class InGamePanel {
     private static void cover(Bitmap b) { cover = b; if (gameRows != null) gameRows.cover(b); if (rightRows != null) rightRows.cover(b); }
     private static void version(String v) { version = v; if (gameRows != null) gameRows.version(v); if (rightRows != null) rightRows.version(v); }
 
-    /** A one menu made: its rail with Game (frame takes makingBottom), the controller's buttons, the game's input released when it opens */
+    /** A one menu made: its rail with Game (frame takes makingOne), the controller's buttons, the game's input released when it opens */
     private static SidePanel oneMenu(Activity a, GameRows g) {
         SidePanel p;
-        makingBottom = g;
-        try { p = new SidePanel(a, panelOf.rows()); } finally { makingBottom = null; }
+        makingOne = g;
+        try { p = new SidePanel(a, panelOf.rows()); } finally { makingOne = null; }
         p.padButtons(keys(a));
         p.onOpen = panelOf.onOpen;
         return p;
@@ -812,123 +776,25 @@ public final class InGamePanel {
         if (rightPanel.isOpen()) return;
         if (panelOf.isOpen()) panelOf.close();
         if (menu != null && menu.isOpen()) menu.close(null);
-        if (bottomPanel != null && bottomPanel.isOpen()) bottomPanel.close();
         show(rightPanel, rightRows, onGame, pad);
     }
 
-    /**
-     * Opens the bottom screen's menu: its window on the second display (BottomScreen), the panel sliding up in it, on Game (onGame) or on the tab shown last.
-     * pad: a controller opened it, the focus shows at once. Without a second display now, the one menu at the right opens instead
-     */
-    static void openBottom(Activity a, boolean onGame, boolean pad) {
-        android.hardware.display.DisplayManager dm = (android.hardware.display.DisplayManager) a.getSystemService(android.content.Context.DISPLAY_SERVICE);
-        android.view.Display d = dm == null ? null : dev.peanuts.Companion.second(a, dm);
-        if (d == null || panelOf == null || menuRows == null) { openRight(a, onGame, pad); return; }
-        if (bottomPanel == null) {
-            gameRows = gameRows(a, () -> bottomPanel);
-            bottomPanel = oneMenu(a, gameRows);
-        }
-        if (bottomPanel.isOpen()) return;
-        if (panelOf.isOpen()) panelOf.close();
-        if (menu != null && menu.isOpen()) menu.close(null);
-        if (rightPanel != null && rightPanel.isOpen()) rightPanel.close();
-        if (bottomScreen == null) {
-            try { bottomScreen = new dev.peanuts.ingame.BottomScreen(a, d, bottomPanel, InGamePanel::bottomTouched); bottomScreen.show(); }
-            catch (RuntimeException e) { Native.note("[RED] [peanuts] the bottom screen's menu could not open: " + e); bottomScreen = null; openRight(a, onGame, pad); return; }
-        }
-        bottomKeys = pad;   // opened with the controller: its frame shows at once and its first D-pad press moves
-        show(bottomPanel, gameRows, onGame, pad);
-    }
 
-    /**
-     * Keys drive the bottom screen's menu (it opened with the controller, or a key went to it since the last touch). Android leaves touch mode only for the
-     * display with the focused window, and the bottom screen's window never takes the focus, so requestFocusFromTouch there is refused ("Touch mode switch
-     * rejected"): the panel stayed in touch mode, drew no focus frame and took the first D-pad press only to find a focus. SidePanel.isInTouchMode asks this
-     */
-    private static boolean bottomKeys;
 
-    static boolean keyDriven(SidePanel p) { return bottomKeys && p != null && p == bottomPanel; }
 
-    /** A touch on the bottom screen's menu: touch drives it again, the frame goes until the next key */
-    private static void bottomTouched() {
-        if (!bottomKeys) return;
-        bottomKeys = false;
-        View f = bottomPanel == null ? null : bottomPanel.findFocus();
-        if (f != null) f.setForeground(null);   // SidePanel's focus frame (its only foreground)
-    }
 
-    private static View topDim;   // the game on the top screen, dimmed a little while the bottom screen's menu is open: it runs on, but is not being played
 
-    /** The top screen's dim in (with the bottom menu's slide up) or out (with its slide down); a touch on it closes the menu, as a scrim's does */
-    private static void dimTop(Activity a, boolean on) {
-        if (panelOf == null || !(panelOf.getParent() instanceof ViewGroup)) return;
-        if (topDim == null) {
-            topDim = new View(a);
-            topDim.setBackgroundColor(0x66000000);   // SidePanel's scrim
-            topDim.setAlpha(0f);
-            topDim.setVisibility(View.GONE);
-            topDim.setFocusable(false);
-            topDim.setOnClickListener(v -> { if (bottomPanel != null && bottomPanel.isOpen()) bottomPanel.close(); });
-            ViewGroup root = (ViewGroup) panelOf.getParent();
-            root.addView(topDim, root.indexOfChild(panelOf), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        }
-        View d = topDim;
-        d.animate().cancel();
-        if (on) {
-            d.setVisibility(View.VISIBLE);
-            d.animate().alpha(1f).setDuration(Look.UP_MS).setInterpolator(Look.OUT).start();
-        } else {
-            d.animate().alpha(0f).setDuration(Look.DOWN_MS).setInterpolator(Look.IN).withEndAction(() -> { if (d.getAlpha() == 0f) d.setVisibility(View.GONE); }).start();
-        }
-    }
-
-    /** The bottom screen's window goes (after the panel slid down, or at once: the game left the screen) */
-    static void closeBottom(boolean now) {
-        if (now && bottomPanel != null && bottomPanel.isOpen()) { bottomPanel.close(); }
-        if (now && topDim != null) { topDim.animate().cancel(); topDim.setAlpha(0f); topDim.setVisibility(View.GONE); }
-        if (bottomScreen == null) return;
-        if (!now && bottomPanel != null && bottomPanel.isOpen()) return;
-        dev.peanuts.ingame.BottomScreen s = bottomScreen;
-        bottomScreen = null;
-        s.release();
-        try { s.dismiss(); } catch (RuntimeException ignored) { }
-    }
-
-    /** The bottom sheet: the whole width of the bottom screen under a strip of what is behind it, its top corners round */
-    private static void bottomSheet(SidePanel p, View sheet) {
-        if (sheet == null) return;
-        android.widget.FrameLayout.LayoutParams lp = (android.widget.FrameLayout.LayoutParams) sheet.getLayoutParams();
-        int top = Look.dp(p.getContext(), 18);
-        if (lp.width != ViewGroup.LayoutParams.MATCH_PARENT || lp.topMargin != top) {
-            lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
-            lp.topMargin = top;
-            lp.gravity = android.view.Gravity.BOTTOM;
-            sheet.setLayoutParams(lp);
-        }
-        if (!(sheet.getBackground() instanceof android.graphics.drawable.GradientDrawable)) {
-            float r = Look.dp(p.getContext(), 18);
-            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-            bg.setColor(0xFF202124);
-            bg.setCornerRadii(new float[] {r, r, r, r, 0, 0, 0, 0});
-            sheet.setBackground(bg);
-            sheet.setClipToOutline(true);
-        }
-    }
-
-    /** General (the menu's own settings): Layout, two menus, one menu at the right, or (a device with a second screen) one menu on the bottom screen */
+    /** General (the menu's own settings): Layout, two menus or one menu at the right */
     private static void layoutSetting(SidePanel p, LinearLayout box) {
         Activity a = (Activity) p.getContext();
         box.addView(head(p, "Layout"));
-        boolean second = dev.peanuts.Companion.hasSecondDisplay(a);
-        String[] names = {"Two menus", "One menu at the right", "Bottom screen"};   // the launcher's question's names (LayoutChoice); the line under them says more
+        String[] names = {"Two menus", "One menu at the right"};   // the launcher's question's names (LayoutChoice); the line under them says more
         String[] notes = {
                 "Home or Back opens the game menu at the left, held the quick menu at the right.",
-                "Home or Back opens one menu at the right with Game first; held, on the tab shown last.",
-                "Home or Back opens one menu on the bottom screen, and the game stays in full view on top."};
+                "Home or Back opens one menu at the right with Game first; held, on the tab shown last."};
         android.widget.RadioGroup g = new android.widget.RadioGroup(a);
         int[] ids = new int[names.length];
         for (int i = 0; i < names.length; i++) {
-            if (i == dev.peanuts.PeanutsPrefs.LAYOUT_BOTTOM && !second) continue;
             android.widget.RadioButton b = new android.widget.RadioButton(a);
             ids[i] = View.generateViewId();
             b.setId(ids[i]);
@@ -936,7 +802,7 @@ public final class InGamePanel {
             g.addView(b);
         }
         int now = dev.peanuts.PeanutsPrefs.menuLayout(a);
-        if (now == dev.peanuts.PeanutsPrefs.LAYOUT_BOTTOM && !second) now = dev.peanuts.PeanutsPrefs.LAYOUT_RIGHT;
+        if (now != dev.peanuts.PeanutsPrefs.LAYOUT_TWO && now != dev.peanuts.PeanutsPrefs.LAYOUT_RIGHT) now = dev.peanuts.PeanutsPrefs.LAYOUT_RIGHT;
         g.check(ids[now]);
         box.addView(g);
         TextView n = new TextView(a);

@@ -18,7 +18,6 @@ import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import dev.nxnative.android.BananaBackgroundView;
@@ -30,8 +29,7 @@ import dev.peanuts.update.Updates;
 
 /**
  * The app's update (Updates' state) as a page: the version, what it downloads and where it stands at the left, its notes at the right; on a phone held upright
- * one under the other, the buttons always in reach at the bottom. Every state and every failure has its words and its buttons here, and the second screen says
- * what the main one does. Settings › App › Changelog shows the running version's notes alone, in one column. The notes are read off the UI
+ * one under the other, the buttons always in reach at the bottom. Every state and every failure has its words and its buttons here. Settings › App › Changelog shows the running version's notes alone, in one column. The notes are read off the UI
  * thread, so the buttons are there at once, and a page that cannot show them still updates.
  */
 public final class UpdatePage extends Activity {
@@ -74,8 +72,6 @@ public final class UpdatePage extends Activity {
     private TextView percent, amount, left;
     private String shown;          // the state the box shows (sig): a change draws it again, the numbers change in place
     private String notesOf;        // the release the notes are of
-    private Runnable primary;      // what the main button does, for the second screen's words
-    private String primaryWord = "";
 
     private final Runnable changed = this::update;
 
@@ -113,7 +109,6 @@ public final class UpdatePage extends Activity {
     @Override protected void onStop() {
         Updates.unlisten(changed);
         if (!notesOnly) Updates.onPage(false);
-        BottomScreen.pageExplain(null);
         super.onStop();
     }
 
@@ -286,8 +281,6 @@ public final class UpdatePage extends Activity {
         state.removeAllViews();
         bar = null;
         percent = amount = left = null;
-        primary = null;
-        primaryWord = "";
         switch (Updates.phase()) {
             case CHECKING:
                 words("Checking for updates", null);
@@ -308,7 +301,6 @@ public final class UpdatePage extends Activity {
                 progress();
                 PUi.add(state, PUi.small(this, "You can leave this page. The download goes on while the app is open."), 10);
                 buttons(other("Pause", Updates::pause));
-                primaryWord = "Pause";
                 break;
             case PAUSED:
                 words("Paused", "What is downloaded is kept, also when you close the app.");
@@ -330,7 +322,6 @@ public final class UpdatePage extends Activity {
         }
         if (refocus || !followed) state.post(() -> { View f = SettingsPage.firstClickable(state); if (f != null && !f.isInTouchMode()) f.requestFocus(); });
         followed = true;
-        explain(o, p);
     }
 
     private void failed(Offer o, Problem p) {
@@ -390,12 +381,9 @@ public final class UpdatePage extends Activity {
         long s = Updates.left();
         left.setText(s < 0 ? "" : s < 50 ? "Less than a minute left" : s < 90 ? "About a minute left" : "About " + (s + 30) / 60 + " minutes left");
         left.setVisibility(s < 0 ? View.GONE : View.VISIBLE);
-        explain(Updates.offer(), Updates.problem());
     }
 
     private Button main(String label, Runnable r) {
-        primary = r;
-        primaryWord = label;
         return PUi.button(this, label, PUi.Kind.PRIMARY, Haptics.on(Haptics.Word.CLICK, v -> r.run()));
     }
 
@@ -420,38 +408,6 @@ public final class UpdatePage extends Activity {
     private static boolean isIn(View v, View group) {
         for (Object o = v; o instanceof View; o = ((View) o).getParent()) if (o == group) return true;
         return false;
-    }
-
-    // ---- The second screen: what the main button does, and where the download is
-
-    private void explain(Offer o, Problem p) {
-        if (notesOnly) return;
-        BottomScreen.Explain e = new BottomScreen.Explain();
-        e.key = "update:" + Updates.phase();
-        e.icon = "update";
-        e.place = "Update";
-        switch (Updates.phase()) {
-            case FOUND:
-                e.title = "Download and install " + version(o);
-                e.text = (o.beta ? "A beta: it becomes a full release after about a day. " : "") + "Downloads " + Problem.mb(o.apk.size) + " and checks the file. Android then asks once before it installs. Nothing is installed without your yes.";
-                break;
-            case RUNNING:
-                e.title = "Downloading " + o.version;
-                e.value = Updates.done() * 100 / Math.max(1, Updates.total()) + " %";
-                e.text = "If the app or the network closes, the download goes on from here next time. The file is checked before Android gets it.";
-                break;
-            case READY: e.title = "Install " + o.version; e.text = "Games, builds, saves, mods and settings stay. The app closes, and the next start is the new version."; break;
-            case FAILED: e.title = p.why.title; e.text = p.text; break;
-            case PAUSED: e.title = "Paused"; e.text = "What is downloaded is kept, also when you close the app."; break;
-            case INSTALLING: e.title = "Android asks you"; e.text = "Confirm the installation there. Nothing is installed without your yes."; break;
-            case CHECKING: e.title = "Checking for updates"; e.text = "The app asks GitHub for a newer version."; break;
-            default: e.title = "You have the newest version"; e.text = newest(); break;
-        }
-        List<String[]> keys = new ArrayList<>();
-        if (!primaryWord.isEmpty()) keys.add(new String[] {"A", primaryWord});
-        keys.add(new String[] {"B", "Back"});
-        e.keys = keys;
-        BottomScreen.pageExplain(e);
     }
 
     // ---- The notes

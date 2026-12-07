@@ -12,7 +12,6 @@ import android.util.Log;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-import dev.peanuts.Companion;
 import dev.peanuts.ui.GameControls;
 
 /**
@@ -80,8 +79,8 @@ public final class GameLink {
                     return null;   // the profile's own target (-1): only a start sets it
                 } catch (ReflectiveOperationException e) { throw new IllegalStateException("upstream changed: " + e, e); }
             }
-            @Override public Boolean screenShown() { return Companion.screenShown(game); }
-            @Override public Boolean toggleScreen() { return Companion.toggleScreen(game); }
+            @Override public Boolean screenShown() { return false; }   // no second screen any more: never shown
+            @Override public Boolean toggleScreen() { return null; }   // no second screen to toggle: GameLive answers no_second_screen
             @Override public String amiiboStatus() { return dev.peanuts.Bridge.amiiboStatusSafe(); }
             @Override public int amiiboPlace(String what) {
                 if (what.startsWith("own:")) {

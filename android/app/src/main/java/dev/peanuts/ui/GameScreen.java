@@ -20,8 +20,8 @@ import dev.nxnative.android.R;
 import dev.peanuts.PeanutsPrefs;
 
 /**
- * The game's side of the second display (game process, Companion): the start page until its companion is up,
- * or the game's cover in place of one (Settings › Screens › Games without a companion).
+ * The game's side of the second display (game process): the start page while it loads,
+ * or the game's cover in place of one.
  */
 public final class GameScreen extends Presentation {
     public static final int LOADING = 0, PLAYING = 1;
@@ -35,7 +35,6 @@ public final class GameScreen extends Presentation {
     private BananaBackgroundView bg;
     private StartView start;
     private StatsView stats;
-    private android.view.View grip;   // the in-game menu's grip on the Now playing page (the stats page has its own)
 
     private GameScreen(Activity game, Display d) { super(game, d, R.style.Theme_Banana); }
 
@@ -73,7 +72,7 @@ public final class GameScreen extends Presentation {
         try { s.dismiss(); } catch (RuntimeException ignored) { }
     }
 
-    /** The stats page is up on the second display (GameStats.hidesTop's inputs but the setting); false with a companion, the cover, while loading, away or with that display off */
+    /** The stats page is up on the second display (GameStats.hidesTop's inputs but the setting); false with the cover, while loading, away or with that display off */
     public static boolean statsShowing() {
         GameScreen s = shown;
         if (s == null || s.stats == null) return false;
@@ -90,7 +89,7 @@ public final class GameScreen extends Presentation {
     /** The top screen's start screen went at the game's first frame (StartCover): the start page gives way with it */
     static void refresh() { if (shown != null) shown.apply(); }
 
-    /** After the companion's window is up, so the display never shows Android's launcher between the two */
+    /** After the game's window is up, so the display never shows Android's launcher between the two */
     public static void closeSoon() { UI.postDelayed(GameScreen::close, 250); }
 
     private static void loadIcon(Activity game, String titleId) {
@@ -108,8 +107,7 @@ public final class GameScreen extends Presentation {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);   // the game keeps the controller
         getWindow().setDecorFitsSystemWindows(false);
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(PUi.col(getContext(), R.color.bn_bg)));
-        boolean menuHere = dev.peanuts.ingame.BottomMenu.on(getContext());   // a swipe up from the bottom edge opens the in-game menu here (BottomMenu.edgeRoot)
-        FrameLayout root = menuHere ? dev.peanuts.ingame.BottomMenu.edgeRoot(getContext()) : new FrameLayout(getContext());
+        FrameLayout root = new FrameLayout(getContext());
         root.setBackgroundColor(PUi.col(getContext(), R.color.bn_bg));
         bg = new BananaBackgroundView(getContext());
         root.addView(bg, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -118,10 +116,6 @@ public final class GameScreen extends Presentation {
         stats = new StatsView(getContext());
         stats.setVisibility(android.view.View.GONE);
         root.addView(stats, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        if (menuHere) {   // the grip shows where (the stats page has its own)
-            grip = dev.peanuts.ingame.BottomMenu.grip(getContext());
-            root.addView(grip);
-        }
         setContentView(root);
     }
 
@@ -129,19 +123,17 @@ public final class GameScreen extends Presentation {
 
     private void pause() { if (bg != null) bg.setRunning(false); if (start != null) start.setAnimating(false); if (stats != null) stats.setRunning(false); }
 
-    /** Loading: drifting, breathing, gliding. Playing: the game's live stats (StatsView), or a still page with its cover (Settings › Library) */
+    /** Loading: drifting, breathing, gliding. Playing: the game's cover */
     private void apply() {
         if (start == null) return;
         boolean starting = mode != LOADING && StartCover.waiting();   // Smooth Experience's start screen waits for the game's first frame on the top screen
         boolean loading = mode == LOADING || starting;
-        boolean live = !loading && PeanutsPrefs.bottomScreenGamesPage(getContext()).equals(PeanutsPrefs.GAMES_STATS);
+        boolean live = false;   // no second screen: the stats page never shows
         start.setVisibility(live ? android.view.View.GONE : android.view.View.VISIBLE);
         stats.setVisibility(live ? android.view.View.VISIBLE : android.view.View.GONE);
-        if (live) stats.bind(name, icon, dev.peanuts.Companion.startedAt());
         stats.setRunning(live);
         start.bind(name, icon);
-        start.status(starting ? "Starting the game" : loading ? "Starting the companion" : "Now playing");
-        if (grip != null) grip.setVisibility(!loading && !live ? android.view.View.VISIBLE : android.view.View.GONE);
+        start.status(loading ? "Starting the game" : "Now playing");
         start.quiet(!loading);
         start.setAnimating(loading);
         bg.setRunning(loading);

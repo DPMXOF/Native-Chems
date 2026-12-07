@@ -10,6 +10,7 @@ import java.util.List;
 
 /** The launcher's game list (dev.nxnative.android.Game, package-private) read through reflection, so no upstream class needs a hook. */
 final class Games {
+    private static final String TAG = "peanuts";
     static final class Entry {
         final String titleId, name, gameDir, packDir;
         Entry(String titleId, String name, String gameDir, String packDir) { this.titleId = titleId; this.name = name; this.gameDir = gameDir; this.packDir = packDir; }
@@ -30,7 +31,7 @@ final class Games {
                 out.add(new Entry(str(titleId.get(g)), str(name.get(g)), str(gameDir.get(g)), str(packDir.get(g))));
             }
         } catch (ReflectiveOperationException | RuntimeException e) {
-            android.util.Log.w(Companion.TAG, "game list unreadable: " + e);
+            android.util.Log.w(TAG, "game list unreadable: " + e);
         }
         return out;
     }

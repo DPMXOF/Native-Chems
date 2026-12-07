@@ -32,7 +32,7 @@ import dev.peanuts.ui.LibrarySettings;
 import dev.peanuts.ui.PUi;
 
 /**
- * The Mods section of a game's settings page (GameSettings.build, the Game tab, above Companion; HOOKS.md): one row per installed mod with what it carries
+ * The Mods section of a game's settings page (GameSettings.build, the Game tab; HOOKS.md): one row per installed mod with what it carries
  * (files, cheats, code), a switch (on or off from the game's next start) and a bin (delete, after a question), "Change order" below two or more, then "Install mod…" (a folder or a zip:
  * dev.peanuts.mods.ModImportUi). A game that is not built has one row that says so: a mod is checked against the pack's build IDs when it is installed, and a
  * code mod is built from the pack. Local files only, never a catalog and never a download (DESIGN-MODS.md: a mod is someone else's edit of the game).
@@ -315,7 +315,7 @@ public final class ModsSection {
         FAILED.keySet().removeIf(id -> id.startsWith(prefix));
     }
 
-    /** Builds the rows again from what is on disk (the mods' folders and manifests are small: read here, as the Companion row reads its package) */
+    /** Builds the rows again from what is on disk (the mods' folders and manifests are small: read here) */
     private void render() {
         body.removeAllViews();
         if (home == null) {

@@ -166,7 +166,6 @@ public final class ThemePage extends Activity {
     /** The theme put on again (a new one, or Custom's ground or accent changed) and this page made again in it */
     private void again(String k) {
         Themes.choose(this, k);
-        BottomScreen.restyle();
         Intent again = new Intent(getIntent()).putExtra(CHANGED, true).addFlags(Intent.FLAG_ACTIVITY_FORWARD_RESULT);
         startActivity(again);
         finish();

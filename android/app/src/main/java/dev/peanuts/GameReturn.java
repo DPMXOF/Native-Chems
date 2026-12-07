@@ -28,6 +28,7 @@ import java.util.Map;
  * Only the launcher's own intent does this (MAIN + LAUNCHER, no extras): a shortcut, a frontend or an adb start that names what it wants is left alone.
  */
 public final class GameReturn {
+    private static final String TAG = "peanuts";
     private static final String PREFS = "peanuts_game_return", GAME_ACTIVITY = "dev.nxnative.android.GameActivity", GAME_PROCESS = ":game";
     private static final String[] KEYS = {"title_id", "name", "game", "pack"};
 
@@ -41,7 +42,7 @@ public final class GameReturn {
                 .putString("title_id", titleId).putString("name", name == null ? "" : name).putString("game", game).putString("pack", pack).apply();
     }
 
-    /** The game's screen was started on this display (Screens.startGame: Swap screens), Display.INVALID_DISPLAY: on the launcher's own. Kept for {@link #back} */
+    /** The game's screen was started on this display (Screens.startGame), Display.INVALID_DISPLAY: on the launcher's own. Kept for {@link #back} */
     static void startedOn(Context c, int display) {
         c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt("display", display).apply();
     }
@@ -57,7 +58,7 @@ public final class GameReturn {
         Map<String, String> rec = record(home);
         int pid = runningPid(rec, p.getString("title_id", null));
         if (pid <= 0 || !processAlive(home, GAME_PROCESS, pid)) {
-            Log.i(Companion.TAG, "opened from the launcher while a game process runs, but " + (pid <= 0 ? "its run record names " + rec.get("title") + ", not the game started last"
+            Log.i(TAG, "opened from the launcher while a game process runs, but " + (pid <= 0 ? "its run record names " + rec.get("title") + ", not the game started last"
                     : "the recorded game's process " + pid + " is gone") + ": Home stays");
             return false;
         }
@@ -68,15 +69,15 @@ public final class GameReturn {
             i.putExtra(k, v);
         }
         try {
-            // Swap screens started the game on another display (Screens.startGame): it goes back there. A plain start moved its task to Home's display, and the
-            // companion to the other one, so the swap was undone (seen on the AYN Thor, 2026-11-19). That display gone or refused: the start as before
+            // A start on another display (Screens.startGame) goes back there. A plain start moved its task to Home's display (seen on the AYN Thor,
+            // 2026-11-19). That display gone or refused: the start as before
             int display = p.getInt("display", Display.INVALID_DISPLAY);
             boolean there = display != Display.INVALID_DISPLAY && Screens.startOn(home, i, display);
             if (!there) home.startActivity(i);
-            Log.i(Companion.TAG, "opened from the launcher while " + p.getString("name", "a game") + " runs: back to the game" + (there ? " on display " + display : ""));
+            Log.i(TAG, "opened from the launcher while " + p.getString("name", "a game") + " runs: back to the game" + (there ? " on display " + display : ""));
             return true;
         } catch (RuntimeException e) {
-            Log.w(Companion.TAG, "could not go back to the running game: " + e);
+            Log.w(TAG, "could not go back to the running game: " + e);
             return false;
         }
     }

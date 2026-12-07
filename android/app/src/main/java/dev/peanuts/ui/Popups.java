@@ -89,7 +89,7 @@ public final class Popups {
 
     /** The rows of Settings › App › Pop-ups, added to the card Settings builds its rows in (SettingsSections puts them in their group) */
     public static void rows(Activity a, LinearLayout card) {
-        toggle(a, card, "Pop-ups", "popups_on", "Short messages over the game, like when the second screen hides or comes back.");
+        toggle(a, card, "Pop-ups", "popups_on", "Short messages over the game.");
         choice(a, card, "Pop-up place", "popups_place", PLACES, 0);
         choice(a, card, "Pop-up time", "popups_time", TIMES, 1);
         choice(a, card, "Pop-up size", "popups_size", SIZES, 1);
