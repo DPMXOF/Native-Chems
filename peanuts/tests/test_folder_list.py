@@ -76,7 +76,7 @@ class Keep(unittest.TestCase):
 
     def test_settings_rows(self):
         lib = src('ui/LibrarySettings.java')
-        add = between(lib, 'public static void add(Activity a, LinearLayout content)', 'private static CharSequence companionsValue')
+        add = between(lib, 'public static void add(Activity a, LinearLayout content)', '    static void refreshRows() {')
         self.assertIn('LibraryFolders.rows(a, card);', add)
         folders = src('ui/LibraryFolders.java')
         self.assertIn('SettingsPage.adopt(r, titleOf(r));', folders, 'a row added later has its icon and explanation')

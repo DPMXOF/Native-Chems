@@ -17,13 +17,11 @@ class Wiring(unittest.TestCase):
         lib = (APP / 'main/java/dev/peanuts/ui/Library.java').read_text(encoding='utf-8')
         self.assertIn('return GameSheet.found(a, r.title);', lib)
         self.assertIn('askFound(', lib)
-        self.assertIn('k.update = UpdateFound.what(', lib)   # the bottom screen's card says it too, and its A asks first
-        panel = (APP / 'main/java/dev/peanuts/ui/BottomPanel.java').read_text(encoding='utf-8')
-        self.assertIn('k.update != null ? k.update', panel)
+        self.assertIn('UpdateFound.what(k.found, updateName(r, k.found))', lib)   # the cover's line says what the update is, and its A asks first
         sheet = (APP / 'main/java/dev/peanuts/ui/GameSheet.java').read_text(encoding='utf-8')
-        self.assertIn('static void importAgain(Activity a, Library lib, LibraryScanner.Title t, CompanionPort.Item companion, Runnable started, UpdateFound.Found named, boolean anyway)', sheet)
+        self.assertIn('static void importAgain(Activity a, Library lib, LibraryScanner.Title t, Runnable started, UpdateFound.Found named, boolean anyway)', sheet)
         self.assertIn('if (UpdateFound.takesWhatItNamed(named, had, p.update != null ? p.updateVersion : -1))', sheet)   # else Import again's confirmation
-        self.assertIn('GameSheet.importAgain(a, this, r.title, CompanionPort.forTitle(catalog, r.id()), null, f, false))', lib)
+        self.assertIn('GameSheet.importAgain(a, this, r.title, null, f, false)', lib)
 
     def test_the_marks_follow_the_text_rules(self):
         # UI-RULES 1: no separator glyph between values (the cover's mark and the second screen's card had a middle dot before "later")

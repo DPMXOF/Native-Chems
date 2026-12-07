@@ -38,26 +38,16 @@ class Picture(unittest.TestCase):
     def test_groups_are_screens_groups(self):
         src = read('SettingsSections.java')
         groups = re.findall(r'new Group\("([^"]+)"', src[src.index('new Section("screens"'):src.index('new Section("users"')])
-        self.assertEqual(groups, ['Second screen', 'Companion', 'TV', 'Display'])
-        named = re.search(r'SECOND = "([^"]+)", COMPANION = "([^"]+)", TV = "([^"]+)", DISPLAY = "([^"]+)"', read('DeviceScreens.java'))
+        self.assertEqual(groups, ['TV', 'Display'])
+        named = re.search(r'TV = "([^"]+)", DISPLAY = "([^"]+)"', read('DeviceScreens.java'))
         self.assertEqual(list(named.groups()), groups, 'a screen of the picture leads to a group Screens has')
 
 
 class Page(unittest.TestCase):
-    def test_card_first_and_the_missing_rows_last(self):
+    def test_card_first_and_the_groups_after_it(self):
         col = body(read('SettingsPage.java'), 'private static LinearLayout column(')
         self.assertIn('if (screens) PUi.add(col, ScreensCard.card(a, kind, paneDp(a) >= 520), 14);', col)
         self.assertLess(col.index('ScreensCard.card('), col.index('cards(a, s, groups, col, !screens'))   # the groups after the card (cards())
-        self.assertGreater(col.index('ScreensCard.missing(a, kind)'), col.index('for (Item it : loose)'))
-
-    def test_second_screen_rows_only_with_a_second_screen(self):
-        add = body(read('LibrarySettings.java'), 'public static void add(Activity a, LinearLayout content)')
-        for title in ('Swap screens', 'Bottom screen', 'Games without a companion'):
-            at = add.index(f'"{title}"')
-            guard = add.rfind('if (dev.peanuts.Companion.hasSecondDisplay(a)) {', 0, at)
-            self.assertGreater(guard, 0, f'{title} only with a second screen')
-            self.assertEqual(add.count('\n        }\n', guard, at), 0, f'{title} inside the guard')
-        self.assertIn('"Companion beside the game"', add[add.index('if (!dev.peanuts.Companion.hasSecondDisplay(a)) {'):])
 
     def test_picture_follows_settings_and_a_tv(self):
         self.assertIn('ScreensCard.refresh();', body(read('LibrarySettings.java'), 'static void refreshRows() {'))
@@ -66,18 +56,6 @@ class Page(unittest.TestCase):
         self.assertIn('dm.unregisterDisplayListener(displays)', card)
         self.assertIn('ScreensCard.forget(a);', body(read('SettingsPage.java'), 'static void forget(Activity a) {'))
         self.assertIn('public static boolean tvConnected(Activity a)', (ROOT / 'android/app/src/main/java/dev/peanuts/Screens.java').read_text(encoding='utf-8'))
-
-    def test_picture_matches_where_the_code_puts_things(self):
-        """The companion's show() closes Peanuts' page on the second screen once it is up (also on a TV), so the picture says Android there; the black screen
-        of Play on the TV is the built-in one; a clip-on screen is the one Android lists as on a cable"""
-        companion = (ROOT / 'android/app/src/main/java/dev/peanuts/Companion.java').read_text(encoding='utf-8')
-        show = body(companion, 'private static void show(Activity game, String gameName, DisplayManager dm) {')
-        self.assertRegex(show, r'shown\.show\(\);[^}]*wanted = -1;\s+GameScreen\.closeSoon\(\);')
-        self.assertIn('listenerDm.getDisplay(Display.DEFAULT_DISPLAY)', body(companion, 'private static void cover(Activity game) {'))
-        self.assertNotRegex(read('DeviceScreens.java'), r'"(Stats|Cover)"')
-        screens = (ROOT / 'android/app/src/main/java/dev/peanuts/Screens.java').read_text(encoding='utf-8')
-        self.assertIn('type(d) == ScreenRole.EXTERNAL', body(screens, 'public static boolean clipOn(Context c) {'))
-        self.assertIn('s.clipOn = dev.peanuts.Screens.clipOn(a);', read('ScreensCard.java'))
 
     def test_a_screen_leads_to_its_group(self):
         card = read('ScreensCard.java')

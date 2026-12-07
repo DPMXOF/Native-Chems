@@ -46,11 +46,10 @@ class Wiring(unittest.TestCase):
         s = read(BUILD / 'BuildService.java')
         self.assertNotIn('IMPORT_END', s, 'no fixed share for the import')
         self.assertNotIn('PREPARE_END', s, 'no fixed share for Prepare')
-        # one percent a game's run, planned with the game's shader count and this device's own times (the build history's, BuildTime.measured)
-        self.assertIn('percent = new BuildPercent(BuildTime.measured(h == null ? null : h.list()), Upstream.shaderTotal(r.titleId), '
-                      'r.companionPackage != null && !r.companionPackage.isEmpty());', s)
+        # one percent a game's run, planned with the game's shader count and this device's own times (the build history's, BuildTime.measured); no companion step: the service plans without one
+        self.assertIn('percent = new BuildPercent(BuildTime.measured(h == null ? null : h.list()), Upstream.shaderTotal(r.titleId), false);', s)
         self.assertNotIn('build-times', s)
-        # the import by its size and the importer's share, Prepare's steps by Prepare, the run-time shaders and the companion as parts of their own
+        # the import by its size and the importer's share, Prepare's steps by Prepare, the run-time shaders as a part of their own
         self.assertIn('percent.importSize(nupBytes + unpackBytes + checkBytes);', s)
         self.assertIn('percent.at(BuildPercent.IMPORT, Compressed.percent(step, done, total, unpackBytes + checkBytes, nupBytes, 1001) / 1000.0', s)
         self.assertEqual(s.count('percent.skip(BuildPercent.IMPORT, '), 4, 'a .nup or dump, a game imported earlier, and direct NSP/XCI skips')
@@ -58,7 +57,6 @@ class Wiring(unittest.TestCase):
         self.assertIn('(pct, detail) -> progress("prepare", pct, detail)', s)
         self.assertIn('percent.at(BuildPercent.CAPTURE, pct / 100.0, ', s)
         self.assertIn('percent.finish(BuildPercent.CAPTURE, ', s)
-        self.assertIn('BuildPercent.companionFraction(what, done, total)', s)
         self.assertIn('progress("done", 100, message);', s)
         # every progress line of the service takes its percent from it (Prepare's pct is from it too; 100 only when the game is ready)
         for m in re.finditer(r'progress\("(\w+)", ([^,]+(?:\([^)]*\))?)', s):

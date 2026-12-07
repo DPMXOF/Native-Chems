@@ -93,8 +93,6 @@ class Wiring(unittest.TestCase):
         self.assertIn('GameSheet.open(a, t.titleId);', lib, "a game without a build: its page's Build area")
         self.assertIn('left = PUi.button(a, "Open Builds", PUi.Kind.TONAL', lib, "Home's build card opens Builds")
         self.assertNotIn('full.add(queueCard(waiting));', lib, "Up next is the Builds page's")
-        self.assertIn('i.open = () -> BuildsPage.open(a, titleId);', lib, "the bottom screen's A")
-        self.assertIn('keyButton(c, "A", "Open Builds"', read(UI / 'BottomPanel.java'))
         svc = read(BUILD / 'BuildService.java')
         self.assertEqual(svc.count('b.setContentIntent(openBuilds('), 4, "every build notification opens Builds")
         # each tab its own PendingIntent: extras do not tell them apart, so one request code let the newest notification's tab win for all
@@ -112,13 +110,7 @@ class Wiring(unittest.TestCase):
         self.assertIn('r.companionOnly() ? "Ready, without its companion"', page, 'the game plays: no red Stopped for its companion')
         self.assertIn('if (x.ready() || x.companionOnly()) ready++;', page)
         self.assertIn('public boolean companionOnly() { return stopped() && stage == COMPANION; }', read(BUILD / 'BuildHistory.java'))
-        # a failed Prepare with no companion chosen skips the companion step, so its stage stays Prepare's: not "Ready, without its companion" (#1442)
-        service = read(BUILD / 'BuildService.java')
-        self.assertIn('if (prepareFailed == null || r.companionPackage != null && !r.companionPackage.isEmpty()) stepCompanion(r, pack);', service)
-        # with a companion chosen it still installs, but its progress keeps Prepare's step, so the stage never moves to the companion (#1442)
-        self.assertIn('afterFailedPrepare = prepareFailed != null;', service)
-        self.assertIn('if (afterFailedPrepare && "companion".equals(step)) step = "prepare";', service)
-        self.assertLess(service.index('if (afterFailedPrepare && "companion".equals(step)) step = "prepare";'), service.index('BuildPipeline.queue(this).step(id, step);'), 'before the queue and the clock see the step')
+        # the service no longer has a companion step: a build's own companion package is still recorded in the history, so an old stopped build still reads "Ready, without its companion"
         self.assertIn('else if ("prepare".equals(step)) { synchronized (CLOCK) { if (stage < BuildHistory.CODE) clockStage(BuildHistory.CODE, 0, 0); } }', read(BUILD / 'BuildPipeline.java'), '"prepare" never moves a later stage back')
 
     def test_builds_page(self):

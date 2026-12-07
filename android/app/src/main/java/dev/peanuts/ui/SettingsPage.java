@@ -135,6 +135,7 @@ public final class SettingsPage {
         drawer = null;
         search = null;
         owner = null;
+        focusWatched = null;
         pane = null;
         hubPage = null;
         buildTag = null;
