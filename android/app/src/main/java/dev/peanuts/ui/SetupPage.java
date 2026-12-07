@@ -38,7 +38,7 @@ import java.util.Locale;
  * once more over the whole window ("Setting up Peanuts Native") until the library has read the folders, and Home shows the games. Each screen has the one
  * button that leads on, and Later where a step may wait. The folders are the folder lists of Settings › Library (LibraryFolders), as chips with what the
  * library found in them. Home's header and upstream's file access card step aside meanwhile: the setup asks for the access in its first step. The second
- * screen explains the step (BottomScreen.setup). Controller: the D-pad over the step's choices, A, B the screen before; X opens Settings, as on Home.
+ * Controller: the D-pad over the step's choices, A, B the screen before; X opens Settings, as on Home.
  */
 final class SetupPage {
     private SetupPage() {}
@@ -160,12 +160,10 @@ final class SetupPage {
             firstChoice = null;
             drawnWithAccess = Environment.isExternalStorageManager();
             screen(a, fresh, s, st, wide);
-            BottomScreen.setup(a, explain(a, s, st));
             View lead = firstChoice != null ? firstChoice : primary;
             if (lead != null) lead.setFocusedByDefault(true);   // a controller's first press lands here, not on the page (as Home's first cover)
             swap(a, box, fresh, wide, other && was != null ? (s.ordinal() > was.ordinal() ? 1 : -1) : 0);
         } else {
-            if (back) BottomScreen.setup(a, explain(a, s, st));   // as it was (in place on the second screen)
             if (!box.isInTouchMode()) focus(a);
         }
         peanut.to(SetupSteps.crack(s, st), s == Step.DONE);
@@ -344,7 +342,6 @@ final class SetupPage {
             shown = null;
             shownStep = null;
             lastFocus = null;
-            if (owner != null) BottomScreen.setup(owner, null);   // the second screen: the logo or the cover the focus is on again
         }
         if (pageScroll != null) { pageScroll.setFocusable(pageFocusable); pageScroll = null; }
         chrome(box, true);
@@ -692,58 +689,6 @@ final class SetupPage {
 
     // ---- The second screen ----
 
-    private static BottomScreen.Explain explain(Activity a, Step s, SetupSteps.State st) {
-        BottomScreen.Explain e = new BottomScreen.Explain();
-        e.key = "setup:" + s.key;
-        e.icon = s.icon;
-        e.rows = new ArrayList<>();
-        e.keys = new ArrayList<>();
-        switch (s) {
-            case WELCOME:
-                e.title = "Welcome"; e.place = "Set up";
-                e.text = "Four steps, about a minute. Everything can be changed later in Settings.";
-                e.rows.add(new CharSequence[] {"File access", "Step 1"});
-                e.rows.add(new CharSequence[] {"Keys", "Step 2"});
-                e.rows.add(new CharSequence[] {"Firmware", "Step 3"});
-                e.rows.add(new CharSequence[] {"Your games", "Step 4"});
-                e.keys.add(new String[] {"A", "Set up"});
-                break;
-            case ACCESS:
-                e.title = "File access"; e.place = place(s);
-                e.text = "Android lets an app read folders outside its own only with this access. The app reads the folders you add, and nothing leaves this device.";
-                e.rows.add(new CharSequence[] {"Now", st.access ? "Allowed" : "Not allowed yet"});
-                e.rows.add(new CharSequence[] {"Needed for", "Reading your games"});
-                break;
-            case KEYS:
-                e.title = "Keys"; e.place = place(s);
-                e.text = "An NSP or XCI file is locked with your console's keys. The app reads it with them on this device and never sends them anywhere.";
-                e.rows.add(new CharSequence[] {"Now", st.keys ? "Added" : "Not added yet"});
-                e.rows.add(new CharSequence[] {"Needed for", "Building a game"});
-                break;
-            case FIRMWARE:
-                e.title = "Firmware"; e.place = place(s);
-                e.text = "Games take their fonts from your console's firmware, and Miis their parts. Without the fonts some games stop at their start.";
-                e.rows.add(new CharSequence[] {"Now", st.firmware ? "Added" : "Not added yet"});
-                e.rows.add(new CharSequence[] {"Needed for", "Building a game"});
-                break;
-            case GAMES:
-                e.title = "Your games"; e.place = place(s);
-                e.text = "Add every folder you keep games in: the phone, an SD card, both. Open a folder's chip to remove it; its files stay.";
-                e.rows.add(new CharSequence[] {"Game folders", String.valueOf(st.gameFolders)});
-                if (st.addonFolders > 0) e.rows.add(new CharSequence[] {"Update and DLC folders", String.valueOf(st.addonFolders)});
-                e.rows.add(new CharSequence[] {"Games found", String.valueOf(gamesFound())});
-                break;
-            default:
-                e.title = "All set"; e.place = "Set up";
-                e.text = "Your games show on Home now. Anything here can be changed later in Settings.";
-                e.rows.add(new CharSequence[] {"Keys", st.keys ? "Added" : "Later"});
-                e.rows.add(new CharSequence[] {"Firmware", st.firmware ? "Added" : "Later"});
-                e.rows.add(new CharSequence[] {"Game folders", String.valueOf(st.gameFolders)});
-                e.rows.add(new CharSequence[] {"Games", String.valueOf(gamesFound())});
-        }
-        if (s != Step.WELCOME && s != Step.DONE) { e.keys.add(new String[] {"A", "Choose"}); e.keys.add(new String[] {"B", "Back"}); }
-        return e;
-    }
 
     // ---- Pieces ----
 

@@ -53,7 +53,7 @@ public final class InGamePanel {
     private static final Handler UI = new Handler(Looper.getMainLooper());
     private static GameMenu menu;
     private static SidePanel panelOf;
-    private static GameMenu.Item backupRow, companionRow, arrangeRow;   // PEANUTS: companionRow and arrangeRow, the game's companion on one screen
+    private static GameMenu.Item backupRow;
     private static boolean fromGame;     // the quick menu was opened from the game menu: B goes back there
     private static boolean padOpened;    // ... with a controller
     private static final java.util.Map<SidePanel, Rail> rails = new java.util.WeakHashMap<>();
@@ -73,32 +73,10 @@ public final class InGamePanel {
         int w = menuWidth(a, a.getResources().getDisplayMetrics().widthPixels);
         menu = new GameMenu(a, w, Math.round(PanelLook.rowPx(size, a.getResources().getDisplayMetrics().density) * 0.92f), scale);   // a little under the panel's rows: all six and Stop fit 411 dp (the Thor)
         String id = String.valueOf(a.getIntent().getStringExtra("title_id")), name = a.getIntent().getStringExtra("name");
-        menu.game(name, null, dev.peanuts.Companion::startedAt);   // read when the menu opens: Companion.start comes after attach
+        menu.game(name, null, null);   // read when the menu opens (startedAt unknown without the companion)
         List<GameMenu.Item> rows = new ArrayList<>();
         rows.add(new GameMenu.Item("play", "Back to the game", false, () -> menu.close(null)));
         rows.add(new GameMenu.Item("pause", "Pause the game", false, () -> menu.close(() -> { if (a instanceof GameActivity) ((GameActivity) a).pause(); })));
-        // PEANUTS: the game's companion over the game, on a device with one screen (dev.peanuts.Companion.inMenu, #1013). The row says why when it cannot open
-        if (dev.peanuts.Companion.inMenu(a)) {
-            companionRow = new GameMenu.Item("display", "Companion", false, () -> {
-                String why = dev.peanuts.Companion.notHere(a);
-                companionRow.value(why, "Did not load".equals(why));   // on the TV or still loading is no fault
-                if (why != null) return;
-                SidePanel open = one();
-                if (open != null) open.close();   // one menu at the right: Game's rows show this row as it is
-                menu.close(() -> dev.peanuts.Companion.openHere(a));
-            });
-            rows.add(companionRow);
-            // PEANUTS: Arrange screens, where the game and the companion sit while they share the screen (dev.peanuts.CompanionBeside, with a controller)
-            arrangeRow = new GameMenu.Item("panel", "Arrange screens", false, () -> {
-                String why = dev.peanuts.CompanionBeside.notArrangeable(a);
-                arrangeRow.value(why, false);
-                if (why != null) return;
-                SidePanel open = one();
-                if (open != null) open.close();
-                menu.close(() -> dev.peanuts.ArrangeScreens.open(a));
-            });
-            rows.add(arrangeRow);
-        }
         quickRow = new GameMenu.Item("panel", "Quick menu", true, () -> quick(a, true, padOpened));
         rows.add(quickRow);
         int qk = dev.peanuts.PeanutsPrefs.quickKey(a);
@@ -203,7 +181,7 @@ public final class InGamePanel {
         if (holdRun != null) UI.removeCallbacks(holdRun);
         if (backRun != null) UI.removeCallbacks(backRun);
         release();
-        menu = null; panelOf = null; backupRow = null; companionRow = null; arrangeRow = null; quickRow = null; menuRows = null; menuStop = null;   // PEANUTS: companionRow, arrangeRow
+        menu = null; panelOf = null; backupRow = null; quickRow = null; menuRows = null; menuStop = null;
         rightPanel = null; bottomPanel = null; bottomScreen = null; topDim = null; rightRows = null; gameRows = null; cover = null; version = null;
         fromGame = false; padOpened = false; homeHeld = false; bottomKeys = false; backDown = false; backHeld = false; shownTab = -1; quickKey = -1; layoutMode = -1;
         stickDir = PadPanel.NONE;
@@ -762,12 +740,8 @@ public final class InGamePanel {
     /** Whether Home, Back and − + open one menu instead of the game menu and the quick menu */
     static boolean oneMode(Activity a) { return dev.peanuts.PeanutsPrefs.menuLayout(a) != dev.peanuts.PeanutsPrefs.LAYOUT_TWO; }
 
-    /** Whether the one menu is the bottom screen's: that layout and a second display now */
-    static boolean bottomMode(Activity a) {
-        if (dev.peanuts.PeanutsPrefs.menuLayout(a) != dev.peanuts.PeanutsPrefs.LAYOUT_BOTTOM) return false;
-        android.hardware.display.DisplayManager dm = (android.hardware.display.DisplayManager) a.getSystemService(android.content.Context.DISPLAY_SERVICE);
-        return dm != null && dev.peanuts.Companion.second(a, dm) != null;
-    }
+    /** Whether the one menu is the bottom screen's: never now — EMU NATIVE has no second display */
+    static boolean bottomMode(Activity a) { return false; }
 
     /** Whether the one menu is at the right (that layout, or the bottom screen's without a second display now) */
     static boolean rightMode(Activity a) { return oneMode(a) && !bottomMode(a); }
@@ -788,7 +762,7 @@ public final class InGamePanel {
     /** Game's rows for one menu (host): the game menu's without Quick menu (the rail is there), Back to the game and Pause closing that menu */
     private static GameRows gameRows(Activity a, java.util.function.Supplier<SidePanel> host) {
         GameRows g = new GameRows(a, PanelLook.rowPx(Prefs.panelSize(a), a.getResources().getDisplayMetrics().density));
-        g.game(a.getIntent().getStringExtra("name"), version, dev.peanuts.Companion.startedAt());
+        g.game(a.getIntent().getStringExtra("name"), version, 0);
         if (cover != null) g.cover(cover);
         List<GameMenu.Item> some = new ArrayList<>();
         for (GameMenu.Item it : menuRows) {

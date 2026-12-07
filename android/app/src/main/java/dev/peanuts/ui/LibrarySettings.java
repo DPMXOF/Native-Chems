@@ -24,7 +24,7 @@ import java.util.List;
 /**
  * Settings › Library (SPEC.md), the first section of Banana's Settings: every folder the app uses (LibraryFolders: the game folders, the update and DLC folders,
  * the build folders, each a row, and Add folder), the keys (prod.keys, copied into files/keys and checked by the importer), the firmware fonts (the importer
- * extracts them into files/firmware/fonts), Rescan, and the Companions catalog. The pickers are the system's; their results come back through
+ * extracts them into files/firmware/fonts), and Rescan. The pickers are the system's; their results come back through
  * MainActivity.onActivityResult to {@link #result} (requests 60 to 70, also the game sheet's Choose/Add). The same pickers serve the first-run setup (SetupPage) and the
  * sheet's Add keys….
  */
@@ -37,7 +37,7 @@ public final class LibrarySettings {
     public static final int REQ_MOD_FOLDER = 69, REQ_MOD_ZIP = 70;
     private static final Handler UI = new Handler(Looper.getMainLooper());
     private static String fontsState;   // "Reading the firmware…" and what came of it, while the rows show
-    private static PUi.Setting keysRow, fontsRow, directNspRow, companionsRow, themeRow, hapticsRow, motionRow, soundsRow, swapRow, tvRow, tvCompanionRow, besideRow, bottomRow, gamesRow, smoothRow, mixAudioRow, devRow, homeViewRow, rescanRow;
+    private static PUi.Setting keysRow, fontsRow, directNspRow, themeRow, hapticsRow, motionRow, soundsRow, tvRow, smoothRow, mixAudioRow, devRow, homeViewRow, rescanRow;
     private static Activity rowsOf;
     private static boolean rescanAsked;   // Rescan was tapped: its row says what the scan found
 
@@ -46,7 +46,6 @@ public final class LibrarySettings {
     /** The section and its card, added to the Settings column before upstream's own sections */
     public static void add(Activity a, LinearLayout content) {
         rowsOf = a;
-        BottomScreen.page(a);   // bottom screen: logo
         PUi.add(content, PUi.section(a, "Library"), 16);
         LinearLayout card = PUi.add(content, PUi.listCard(a), 8);
         // a row that opens a picker or another screen ticks; Rescan, which acts at once, clicks (Haptics)
@@ -106,16 +105,6 @@ public final class LibrarySettings {
         });
         card.addView(soundsRow.view);
         Popups.rows(a, card);   // the pop-ups over the game (SettingsSections puts the rows under App › Pop-ups)
-        // Swap screens: only where there is a second display to swap with (dev.peanuts.Screens)
-        swapRow = null;
-        if (dev.peanuts.Companion.hasSecondDisplay(a)) {
-            swapRow = new PUi.Setting(a, "🔃", "Swap screens", v -> {
-                PeanutsPrefs.swapScreens(a, !PeanutsPrefs.swapScreens(a));
-                Haptics.play(v, Haptics.Word.CLICK);
-                refreshRows();
-            });
-            card.addView(swapRow.view);
-        }
         // TV and monitors: the system decides what a TV shows (the default), or a game plays on it (dev.peanuts.Screens, #358)
         tvRow = new PUi.Setting(a, "", "TV and monitors", v -> {   // no emoji: its tile is Peanuts' "tv" icon (SettingsSections, SettingsPage.rowIcon)
             PeanutsPrefs.tvPlay(a, !PeanutsPrefs.tvPlay(a));
@@ -123,59 +112,6 @@ public final class LibrarySettings {
             refreshRows();
         });
         card.addView(tvRow.view);
-        // Bottom screen (BottomScreen) and Games without a companion: what a second screen shows, only where there is one (BottomScreen and the game's page
-        // use the device's own second screen only, dev.peanuts.Screens.deviceScreen); Settings › Screens names them in a line on any other device (ScreensCard)
-        bottomRow = gamesRow = null;
-        if (dev.peanuts.Companion.hasSecondDisplay(a)) {
-            bottomRow = new PUi.Setting(a, "📱", "Bottom screen", v -> {
-                PeanutsPrefs.bottomScreen(a, !PeanutsPrefs.bottomScreen(a));
-                BottomScreen.settingChanged();
-                Haptics.play(v, Haptics.Word.CLICK);
-                refreshRows();
-            });
-            card.addView(bottomRow.view);
-            gamesRow = new PUi.Setting(a, "🎮", "Games without a companion", v -> {
-                if (!PeanutsPrefs.bottomScreen(a)) { Haptics.play(v, Haptics.Word.REJECT); return; }
-                // Android, then Stats, then Cover, then Android again
-                boolean in = PeanutsPrefs.bottomScreenInGames(a);
-                boolean stats = PeanutsPrefs.bottomScreenGamesPage(a).equals(PeanutsPrefs.GAMES_STATS);
-                if (!in) { PeanutsPrefs.bottomScreenInGames(a, true); PeanutsPrefs.bottomScreenGamesPage(a, PeanutsPrefs.GAMES_STATS); }
-                else if (stats) PeanutsPrefs.bottomScreenGamesPage(a, PeanutsPrefs.GAMES_COVER);
-                else PeanutsPrefs.bottomScreenInGames(a, false);
-                Haptics.play(v, Haptics.Word.CLICK);
-                refreshRows();
-            });
-            card.addView(gamesRow.view);
-        }
-        // Companion on a TV (#1087): while a game plays on this device, a connected TV or monitor shows its companion (dev.peanuts.Companion.companionDisplay).
-        // No emoji: its tile is Peanuts' "tv-companion" icon, "tv" while it is off (SettingsSections)
-        tvCompanionRow = new PUi.Setting(a, "", "Companion on a TV", null).toggle(a, PeanutsPrefs.tvCompanion(a), (b, on) -> { Feel.toggled(b, on); PeanutsPrefs.tvCompanion(a, on); refreshRows(); });
-        tvCompanionRow.view.setOnClickListener(v -> { if (tvCompanionRow.toggle.isEnabled()) tvCompanionRow.toggle.toggle(); });
-        card.addView(tvCompanionRow.view);
-        // Companion beside the game (dev.peanuts.CompanionBeside): only on a device without a second screen, where it shares the one screen with the game.
-        // No emoji: its tile is Peanuts' "beside" icon, "screen-landscape" while it is off (SettingsSections)
-        besideRow = null;
-        if (!dev.peanuts.Companion.hasSecondDisplay(a)) {
-            besideRow = new PUi.Setting(a, "", "Companion beside the game", null).toggle(a, PeanutsPrefs.beside(a), (b, on) -> { Feel.toggled(b, on); PeanutsPrefs.beside(a, on); refreshRows(); });
-            besideRow.view.setOnClickListener(v -> besideRow.toggle.toggle());
-            card.addView(besideRow.view);
-        }
-        companionsRow = new PUi.Setting(a, "🖥️", "Dual-screen companions", Haptics.on(Haptics.Word.TICK, v -> a.startActivity(new Intent().setClassName(a.getPackageName(), "dev.peanuts.CatalogActivity"))))
-                .chevron(a);
-        card.addView(companionsRow.view);
-        // Your own Miis, which games list as the console's (dev.peanuts.mii.MiiActivity, DM_MII_DB)
-        card.addView(new PUi.Setting(a, "🙂", "Miis", Haptics.on(Haptics.Word.TICK, v -> a.startActivity(new Intent().setClassName(a.getPackageName(), "dev.peanuts.mii.MiiActivity"))))
-                .value("Make your own Miis for games").chevron(a).view);
-        // Developer-only, no row of its own (PeanutsPrefs.developerReadout): a long press flips whether a title with no companion package shows the raw
-        // chains/scan readout on the second display instead of leaving it free for Android's own launcher. The row's own value says so when it's on, so
-        // it can't be left on by accident when the device is handed back.
-        companionsRow.view.setOnLongClickListener(v -> {
-            boolean on = !PeanutsPrefs.developerReadout(a);
-            PeanutsPrefs.developerReadout(a, on);
-            Toast.makeText(a, "Developer second-screen readout: " + (on ? "on" : "off"), Toast.LENGTH_SHORT).show();
-            refreshRows();
-            return true;
-        });
         // The in-game panel's Mods tab for every game (dev.peanuts.mods.ModsTab; SettingsSections puts the row under App › In-game panel)
         PUi.Setting modsTab = new PUi.Setting(a, "", "Mods tab", null).value("Cheats and mods in the quick menu")
                 .toggle(a, PeanutsPrefs.modsTabAll(a), (b, on) -> { Feel.toggled(b, on); PeanutsPrefs.modsTabAll(a, on); });
@@ -262,12 +198,6 @@ public final class LibrarySettings {
         box.addView(r.view);
     }
 
-    private static CharSequence companionsValue(Activity a) {
-        String base = dev.peanuts.Companion.hasSecondDisplay(a)
-                ? "Pages made for one game that show on the second screen while you play, like its map or items. Install, update or remove them."
-                : "Pages made for one game that show beside it or from the in-game menu while you play, like its map or items. Install, update or remove them.";
-        return PeanutsPrefs.developerReadout(a) ? PUi.joined(base, "developer readout on (long press to turn off)") : base;
-    }
 
     static void refreshRows() {
         Activity a = rowsOf;
@@ -277,7 +207,6 @@ public final class LibrarySettings {
         if (directNspRow != null) directNspRow.value(PeanutsPrefs.directNsp(a)
                 ? "On: no .nup copy for NSP and XCI"
                 : "Off: imports into a .nup copy");
-        if (companionsRow != null) companionsRow.value(companionsValue(a));
         if (homeViewRow != null) homeViewRow.value(HomeViews.NAMES[HomeViews.of(PeanutsPrefs.homeView(a))]);
         if (themeRow != null) themeRow.value(Themes.name(Themes.current(a)));
         if (hapticsRow != null) hapticsRow.value(PeanutsPrefs.hapticsOff(a) ? "Off. Tap to follow the system's touch feedback setting again."
@@ -296,34 +225,9 @@ public final class LibrarySettings {
                 : "Off: starting a game pauses music or a video.");
         if (devRow != null) devRow.value(dev.peanuts.smooth.DevView.on(a) ? "On: messages for testers and the in-game menu's tool words show. Tap to turn them off."
                 : "Off: no messages for testers, and the in-game menu in plain words. The log keeps them. Tap to show them.");
-        if (swapRow != null) swapRow.value(PeanutsPrefs.swapScreens(a)
-                ? "On: games start on the other screen, the companion is on this one. Tap to swap back. Takes effect at the next game start."
-                : "Off: games start on this screen, the companion is on the other one. Tap to swap, for a clip-on top screen. Takes effect at the next game start.");
         if (tvRow != null) tvRow.value(PeanutsPrefs.tvPlay(a)
                 ? "Play on the TV: a game starts full screen on a TV or monitor. Tap to follow the system."
                 : "System: a TV or monitor shows what Android sends it. Tap to start games on the TV instead.");
-        if (bottomRow != null) bottomRow.value(PeanutsPrefs.bottomScreen(a) ? "On: a second screen shows the game you are on, with Play and its page. Tap to leave that screen to Android."
-                : "Off: a second screen shows Android's own launcher while you are here. Tap to turn it on.");
-        if (besideRow != null) besideRow.value(PeanutsPrefs.beside(a)
-                ? "On: with a controller connected, the game shares this screen with its companion. Arrange screens in the in-game menu moves them."
-                : "Off: the game keeps the whole screen; Companion in the in-game menu opens the companion over it.");
-        if (tvCompanionRow != null) {   // Play on the TV has the game there, and the companion on this device
-            boolean play = PeanutsPrefs.tvPlay(a);
-            tvCompanionRow.view.setAlpha(play ? 0.5f : 1f);
-            tvCompanionRow.toggle.setEnabled(!play);
-            tvCompanionRow.value(play ? "Play on the TV is on: the game goes to the TV, its companion stays on this device."
-                    : PeanutsPrefs.tvCompanion(a) ? "On: while you play on this device, a connected TV or monitor shows the companion."
-                    : "Off: the companion stays on this device.");
-        }
-        if (gamesRow != null) {
-            boolean on = PeanutsPrefs.bottomScreen(a);
-            gamesRow.view.setAlpha(on ? 1f : 0.5f);
-            gamesRow.value(!on ? "Needs Bottom screen on."
-                    : !PeanutsPrefs.bottomScreenInGames(a) ? "Android's own screen while you play. Tap for the game's live stats there."
-                    : PeanutsPrefs.bottomScreenGamesPage(a).equals(PeanutsPrefs.GAMES_STATS)
-                    ? "Stats: frame rate, frame times, GPU, CPU, temperature, battery and the game's RAM while you play. A four-finger tap on the game hides or shows it. Tap for the game's cover instead."
-                    : "The game's cover stays on the second screen while you play. A four-finger tap on the game hides or shows it. Tap to leave it to Android.");
-        }
         ScreensCard.refresh();   // Settings › Screens' picture of the device follows these rows
     }
 

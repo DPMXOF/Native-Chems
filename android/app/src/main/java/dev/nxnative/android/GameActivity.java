@@ -126,7 +126,6 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         // The on-screen controls take every touch and pass it to the host, which tells controls from touchscreen fingers
         controls = new TouchControls(this, Native.hasInput());
         root.addView(controls, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        dev.peanuts.CompanionBeside.attach(this, root, surface, controls);   // PEANUTS: the companion beside the game on one screen, with a controller (#1013)
         // The build tag: an overlay item, on by default (fpsTick follows the switches); bold, flush in the top-left corner
         tag = overlayText(Gravity.TOP | Gravity.START, 1f);
         tag.setText(Prefs.buildTag(this));
@@ -199,7 +198,6 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         dev.peanuts.TvPicture.fit(this);   // PEANUTS: on a TV or monitor, a picture of at most 1080 lines and the TV's game mode (#358)
         immersive();
         if (!dev.peanuts.build.ShaderCapture.active(this)) {   // PEANUTS: preparation is not a play session
-            dev.peanuts.Companion.start(this, getIntent().getStringExtra("name"));   // PEANUTS: the companion on the second display
             dev.peanuts.launch.RecentGames.touch(this, getIntent().getStringExtra("peanuts_list_id") != null ? getIntent().getStringExtra("peanuts_list_id") : id, getIntent().getStringExtra("name"));   // PEANUTS: last-3-played dynamic shortcuts (LAUNCHERS.md), by the title ID the list holds (an edition's start: MainActivity.start)
         }   // PEANUTS
         TextInput.screen(this);
@@ -270,7 +268,6 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     private void prewarmTick() {
         ui.removeCallbacks(prewarmPoll);
         long progress = Native.prewarmProgress();
-        dev.peanuts.Companion.preparing(progress != 0);   // PEANUTS: the second screen's start page stays up meanwhile
         if (progress == 0) {
             if (prewarmCover != null) {
                 rootView.removeView(prewarmCover);
@@ -342,47 +339,6 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         return null;
     }
 
-    /**
-     * A four-finger tap on the game's screen hides or shows the companion or Peanuts' page on the second display (dev.peanuts.Companion.toggleScreen): four
-     * fingers down within FOUR_DOWN_MS of the first, lifted within FOUR_UP_MS, none moving more than FOUR_SLOP_DP. From the fourth finger on the game gets a cancel
-     * for every touch and nothing more until the last finger is up, so the gesture never reaches it as fingers (a game's own four-finger touch has to start slower)
-     */
-    private static final long FOUR_DOWN_MS = 350, FOUR_UP_MS = 600;
-    private static final float FOUR_SLOP_DP = 40;
-    private long fourFirst, fourAt;
-    private boolean fourHeld, fourSpoiled;
-    private final float[] fourX = new float[4], fourY = new float[4];
-    private final int[] fourId = new int[4];   // by pointer ID: a finger lifted before the others shifts the later events' pointer indices
-    @Override public boolean dispatchTouchEvent(MotionEvent e) {
-        int act = e.getActionMasked();
-        if (act == MotionEvent.ACTION_DOWN) { fourFirst = e.getEventTime(); fourHeld = false; fourSpoiled = false; }
-        if (!fourHeld && act == MotionEvent.ACTION_POINTER_DOWN && e.getPointerCount() == 4 && e.getEventTime() - fourFirst <= FOUR_DOWN_MS) {
-            fourHeld = true; fourAt = e.getEventTime();
-            for (int i = 0; i < 4; i++) { fourId[i] = e.getPointerId(i); fourX[i] = e.getX(i); fourY[i] = e.getY(i); }
-            MotionEvent cancel = MotionEvent.obtain(e);
-            cancel.setAction(MotionEvent.ACTION_CANCEL);
-            super.dispatchTouchEvent(cancel);   // the game lets go of the three fingers it had
-            cancel.recycle();
-            return true;
-        }
-        if (!fourHeld) return super.dispatchTouchEvent(e);
-        float slop = FOUR_SLOP_DP * getResources().getDisplayMetrics().density;
-        if (act == MotionEvent.ACTION_POINTER_DOWN) fourSpoiled = true;   // a fifth finger
-        if (act == MotionEvent.ACTION_MOVE)
-            for (int i = 0; i < 4; i++) { int k = e.findPointerIndex(fourId[i]); if (k >= 0 && Math.hypot(e.getX(k) - fourX[i], e.getY(k) - fourY[i]) > slop) fourSpoiled = true; }
-        if (act == MotionEvent.ACTION_CANCEL) { fourHeld = false; return true; }
-        if (act == MotionEvent.ACTION_UP) {
-            fourHeld = false;
-            if (!fourSpoiled && e.getEventTime() - fourAt <= FOUR_UP_MS) fourFingerTap();
-        }
-        return true;
-    }
-    private void fourFingerTap() {
-        Boolean shown = dev.peanuts.Companion.toggleScreen(this);
-        if (shown == null) return;
-        if (rootView != null) rootView.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM);
-        dev.peanuts.ui.Popups.info(this, shown ? "Second screen back. Four-finger tap to hide it." : "Second screen hidden. Four-finger tap to show it.", "second-screen");   // PEANUTS: a pop-up over the game, not a toast
-    }
 
     /**
      * The skipped-work notice (SkipNotice): every 5 s from 30 s after the start, ask the host whether the replay skipped a large share of the game's draws for causes of the
@@ -682,7 +638,6 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         Profile prof = Profile.of(id);
         ScreenMode.env(this, id, env);   // PEANUTS: Console mode (DM_OPMODE) for a game whose Resolution does not set it
         ResScale.env(this, id, env);   // PEANUTS: Resolution scale (DM_RES_SCALE) when it is not 1x
-        dev.peanuts.Companion.env(this, id, env);   // PEANUTS: companions off (PN_COMPANION=off) when the title's Second screen is Off
         dev.peanuts.amiibo.AmiiboSwitch.env(this, id, env);   // PEANUTS: amiibo (PN_AMIIBO=1) only for a game the player turned it on for (#582); any other keeps hle_sdk16.c's nfc and nfp
         dev.peanuts.shaders.HostWatch.env(this, id, env);   // PEANUTS: Smoother next start: the Peanuts tab's backend (ShaderWatch) in the game's process
         if (prof != null) env.addAll(prof.resolutionEnv(Prefs.startWindow(this, id)));   // a Resolution preset's window, else Game resolution's (Prefs.startWindow, ResPresets)
@@ -1339,7 +1294,6 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         peanutsCtl = null;
         runningDisplayMode.clear(this);   // PEANUTS: release this game window's display request
         rotationWatch.pause();   // PEANUTS: #811 (onPause did it already; a destroy without one keeps no listener)
-        dev.peanuts.Companion.stop();   // PEANUTS
         dev.peanuts.launch.PlayTime.flush(this);   // PEANUTS: total play time, what is still in memory
         TextInput.gone(this);
         UserPicker.gone(this);
@@ -1805,7 +1759,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         if (hasFocus) getWindow().getDecorView().requestUnbufferedDispatch(InputDevice.SOURCE_CLASS_JOYSTICK);
     }
 
-    @Override public void onTopResumedActivityChanged(boolean top) { super.onTopResumedActivityChanged(top); topResumed = top; if (top) dev.peanuts.Companion.gameOnTop(this); else if (started) pinStart(); }   // PEANUTS: back in front (Recents may have moved it to another display): the game goes back to its display, the companion where it belongs (#183)
+    @Override public void onTopResumedActivityChanged(boolean top) { super.onTopResumedActivityChanged(top); topResumed = top; if (!top && started) pinStart(); }   // PEANUTS: back in front (Recents may have moved it to another display): the game goes back to its display
     @Override protected void onStart() {
         super.onStart();
         if (!started) return;
@@ -1817,7 +1771,6 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         stopped = false;
         hostInBackground = false;
         pinStart();   // PEANUTS: the thread placement loop ended at the stop (pinTick)
-        dev.peanuts.Companion.back(this);   // PEANUTS: the companion returns to the second display with the game (it left at onStop)
         // Another app took the audio focus for good while the game was away (AudioFocus): no gain would come, and the game stayed silent. Asked for again here
         if (audio != null && focus != null && focusState.askAgain()) {
             if (requestFocus()) { Native.note("audio focus asked for again on the return: granted"); Native.audioInterrupt(false); }
@@ -1845,7 +1798,6 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     }
     @Override protected void onStop() {
         if (started) { stopped = true; if (!isChangingConfigurations()) hostInBackground = true; Native.lifecycle(1); }
-        if (!isChangingConfigurations()) dev.peanuts.Companion.away();   // PEANUTS: Home or another app is in front: the companion's window leaves the second display (a Presentation outlives its activity's stop)
         super.onStop();
     }
     @Override public void onConfigurationChanged(Configuration c) {
@@ -1910,12 +1862,10 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
             controls.setGamepad(!pads.isEmpty());
             if (rumble != null) rumble.reroute(pads);
         }
-        if (pads.isEmpty()) dev.peanuts.CompanionBeside.gamepad(this, false);   // PEANUTS: the last controller gone: the game full screen for the touch controls
     }
     private void padConnected(int id) {
         if (!pads.add(id)) return;
         controls.setGamepad(true);
-        dev.peanuts.CompanionBeside.gamepad(this, true);   // PEANUTS: a controller: the companion may share the screen
         if (rumble != null) rumble.route(id);
         if (padMotion != null) padMotion.attach(id);
     }

@@ -156,7 +156,7 @@ public final class SettingsPage {
     }
 
     /**
-     * Home was built (BottomScreen.home, from MainActivity.buildHome): a tablet's Settings opens on the tiles of its sections next time. Nothing else
+     * Home was built (from MainActivity.buildHome): a tablet's Settings opens on the tiles of its sections next time. Nothing else
      * puts it back on them but Back from a section's page: Advanced, the GPU driver page or another screen over Settings, and Settings built again (a
      * value, a rotation, Back from Advanced), come back to the section they left
      */
@@ -193,7 +193,6 @@ public final class SettingsPage {
         if (pane.getParent() instanceof ScrollView) ((ScrollView) pane.getParent()).scrollTo(0, 0);
         if (animate) Motion.enterPage(hubPage, 1);
         explained = null;
-        if (owner != null) BottomScreen.explain(owner, null);
         if (animate && !pane.isInTouchMode()) pane.post(() -> {   // a controller: on the tile of the section it came from
             for (int i = 0; i < hubPage.getChildCount(); i++) {
                 View f = tileOf(hubPage.getChildAt(i), current);
@@ -769,7 +768,7 @@ public final class SettingsPage {
     @SuppressWarnings("deprecation")   // MainActivity's own Back (onBackPressed): Settings goes back to Home
     private static void back(Activity a) { a.onBackPressed(); }
 
-    // ---- The second display: what the focus is on (BottomScreen.explain) ----
+    // ---- What the focus is on (formerly explained on the second display) ----
 
     /** A row's title and place, for its explanation */
     private static final class Explained {
@@ -801,7 +800,7 @@ public final class SettingsPage {
                 content.removeOnAttachStateChangeListener(this);
                 // Settings left (no new lay): Home, or Advanced over it. The section stays: Back from Advanced builds Settings again on it, and only Home's
                 // build (homeBuilt) puts a tablet's Settings on its tiles again
-                UI.post(() -> { if (pane == content && !content.isAttachedToWindow()) { explained = null; BottomScreen.explain(a, null); } });
+                UI.post(() -> { if (pane == content && !content.isAttachedToWindow()) { explained = null; } });
             }
         });
         content.post(() -> { if (pane == content && !focusedRow(a.getCurrentFocus())) explainSection(current); });
@@ -917,7 +916,6 @@ public final class SettingsPage {
         }
         boolean fresh = explained != row;
         explained = row;
-        BottomScreen.explain(a, e);
         if (sw != null && fresh) UI.postDelayed(new Runnable() {   // a switch flipped on the top screen (A, a tap) changes no text: looked at while it is explained
             @Override public void run() {
                 if (explained != row || !row.isAttachedToWindow()) return;
@@ -955,7 +953,6 @@ public final class SettingsPage {
             }
         }
         explained = null;
-        BottomScreen.explain(a, e);
     }
 
     // ---- One search over every setting ----
