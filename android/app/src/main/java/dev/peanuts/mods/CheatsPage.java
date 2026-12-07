@@ -572,7 +572,6 @@ public final class CheatsPage {
             Feel.toggled(v, x);
             CheatsBridge.on(a, m.g.titleId, key, x);
             if (x) m.on.add(key); else m.on.remove(key);
-            explain.run();
         });
         row.setOnClickListener(v -> { if (can) sw.toggle(); else details(a, m, b, c, source, from); });
         row.setOnKeyListener((v, code, ev) -> {
