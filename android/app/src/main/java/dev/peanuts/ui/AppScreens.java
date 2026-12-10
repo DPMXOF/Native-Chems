@@ -13,7 +13,6 @@ public final class AppScreens {
     private static final Set<String> PAGES = Set.of(DriverActivity.class.getName(), ThemePage.class.getName(), UpdatePage.class.getName(), GameCatalogPage.class.getName(),
             "dev.nxnative.android.ReadinessActivity", "dev.nxnative.android.SelftestActivity",
             "dev.nxnative.android.TouchPage", "dev.nxnative.android.TouchEditor");
->>>>>>> v0.2.0-1
 
     private AppScreens() {}
 
